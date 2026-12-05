@@ -6,9 +6,4 @@ dist/
 cupcake.ico
 .venv/
 release.bat
-release.bat
-build/
-dist/
-__pycache__/
-cupcake.ico
-*.spec
+release.ps1

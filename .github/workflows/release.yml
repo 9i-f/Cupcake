@@ -56,11 +56,30 @@ jobs:
             dist/Cupcake-setup.exe
             dist/SHA256SUMS.txt
 
+      - name: Release notes (from the tag message written by release.bat)
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          git fetch --force origin "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}"
+          $notes = (git tag -l --format='%(contents:body)' "${{ github.ref_name }}" | Out-String).Trim()
+          if (-not $notes) { $notes = "Improvements and fixes." }
+          $sha = (Get-Content dist\SHA256SUMS.txt -Raw).Trim()
+          @"
+          $notes
+
+          ---
+          **Download:** ``Cupcake-setup.exe`` below. Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.
+          Already have Cupcake? Right-click her and choose **Update** (or **Updates > Check for updates now**).
+
+          SHA-256: ``$sha``
+          "@ | Out-File notes.md -Encoding utf8
+
       - name: Publish the release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
+          name: Cupcake ${{ env.VERSION }}
+          body_path: notes.md
           files: |
             dist/Cupcake-setup.exe
             dist/SHA256SUMS.txt
-          generate_release_notes: true
