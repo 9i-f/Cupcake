@@ -1,0 +1,157 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.png">
+    <img src="docs/media/logo-light.png" alt="Cupcake" width="360">
+  </picture>
+</p>
+
+<h3 align="center">A little pixel cat who lives on your Windows desktop. Free.</h3>
+
+<p align="center">
+  She roams across your screens, naps, chases butterflies and hunts your cursor, and when your desktop gets messy she puts on a hard hat and carries your files into folders in her mouth.<br>
+  Free, open source, private, and so light you'll forget she's running.
+</p>
+
+<p align="center">
+  <a href="https://github.com/9i-f/cupcake/releases/latest/download/Cupcake-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%2010%20%7C%2011-FF9DB8?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+  <img src="https://img.shields.io/badge/license-GPL--2.0-5A2A32?style=for-the-badge" alt="License: GPL-2.0">
+  <img src="https://img.shields.io/badge/made%20with-AI%20(Claude)-C9467A?style=for-the-badge" alt="Made with AI">
+</p>
+
+<p align="center">
+  <b>English</b> ·
+  <a href="docs/README.ar.md">العربية</a>
+</p>
+
+<p align="center">
+  <img src="docs/media/demo.gif" alt="Cupcake in action" width="720"><br>
+  <a href="docs/media/demo.mp4">Watch the demo video (MP4)</a>
+</p>
+
+## New in 1.0
+
+- Cupcake moves in: roaming, naps, zoomies, grooming and a butterfly to chase
+- She tidies your desktop by carrying the real file icons into folders
+- A cute right-click menu, a tray icon, and screens you can switch on and off
+- Make her yours: fur, patches, eyes, collar, a hat or other accessory, and her name
+
+## Why Cupcake
+
+- **A real little roommate.** She walks along your taskbar, naps when you step away, wakes up when you come back, grooms, stretches, gets the zoomies, chases her tail, and leaves you a flower now and then. Rub the mouse over her and she purrs.
+- **She actually helps.** **Clean my desktop** sends her to each file's real icon. She grabs it in her mouth and drops it into the right folder: Images, Documents, Videos, Music, Archives, Code, Installers or Others. **Sort my Downloads** does the same for your Downloads folder, and **Undo** puts everything back.
+- **Playtime.** Throw her a ball of yarn, or switch on **Hunt my cursor** and she'll stalk your mouse, crouch, wiggle and pounce.
+- **All your screens.** She roams across screen 1 and screen 2 (or more), and you choose which screens she's allowed on.
+- **Make her yours.** Pick her fur (cream, ginger, snow, smoky, midnight, chocolate, strawberry, mint), her patches, eye colour and collar, give her a bow, party hat, crown, beanie, flower or glasses, and rename her. A live preview shows her walking in her new look.
+- **Light and private.** She runs at full speed only while moving and almost nothing while sitting or asleep. No account, no telemetry, and the only thing she ever does online is check GitHub for updates.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/poses.png" alt="Cupcake's poses"><p align="center"><sub>Cupcake, drawn entirely in code</sub></p></td>
+    <td width="50%"><img src="docs/media/menu.png" alt="The menu"><p align="center"><sub>Her menu, with live CPU, RAM and battery</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/looks.png" alt="Different looks"><p align="center"><sub>A few of her looks</sub></p></td>
+    <td width="50%"><img src="docs/media/customize.png" alt="Customize window"><p align="center"><sub>The Customize window, with a live preview</sub></p></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/installer.png" alt="The installer"><p align="center"><sub>The installer</sub></p></td>
+  </tr>
+</table>
+
+## Download
+
+1. Download **[Cupcake-setup.exe](https://github.com/9i-f/cupcake/releases/latest/download/Cupcake-setup.exe)** (always the latest version), or pick a version on the [releases page](https://github.com/9i-f/cupcake/releases).
+2. Run it and follow the steps. It installs just for you, with no administrator rights needed. Choose whether you want a desktop shortcut and Cupcake to start with Windows.
+3. Cupcake drops onto your taskbar. Right-click her for her menu, or find her icon in the hidden icons (^) next to the clock.
+
+Windows may warn about an unknown publisher, because the installer is not signed yet: choose **More info**, then **Run anyway**.
+Cupcake checks GitHub once a day and tells you when a new version is out: right-click her and choose **Update**. She downloads it, checks its SHA-256, installs it and comes back by herself.
+Uninstalling keeps your settings and undo history in `%APPDATA%\DesktopCat`.
+
+**Needs:** Windows 10 or 11, 64-bit.
+
+## Features
+
+<details>
+<summary>Everything Cupcake does</summary>
+
+- **Roaming:** walks, sits, blinks, naps and wakes along the taskbar of every screen you allow. She walks between screens that touch and hops over to ones that don't.
+- **Random events:** zoomies with dust puffs, chasing her tail until she's dizzy, grooming, stretching and yawning, little hops, a butterfly to stalk and pounce at, thought bubbles that change with the time of day, and the occasional flower left for you. Switch them off with **Random events**, or trigger one with **Surprise me!**.
+- **Petting:** rub the mouse back and forth over her and she purrs.
+- **Drag and drop:** pick her up by the scruff and drop her anywhere.
+- **Clean my desktop:** a summary first, and nothing moves until you say yes. Then she walks to each file's real desktop icon, carries it to its folder and drops it in, with a check mark and sparkles. Shortcuts, folders and hidden files are left alone, and names never overwrite (`name (2).ext`).
+- **Sort my Downloads:** the same sorting inside Downloads, skipping files that may still be downloading.
+- **Undo last clean:** puts the files back and removes the empty folders she made.
+- **Clipboard history:** your last 20 copied texts, one click from her menu.
+- **PC mood:** live CPU, RAM and battery in her menu. She sweats when the CPU is busy, complains about full RAM or a low battery, and cheers when you plug in.
+- **Play:** a ball of yarn you can throw, and **Hunt my cursor**.
+- **Screens:** switch each screen on or off. Plugging a screen in or out is noticed within seconds.
+- **Customize:** 8 fur colours, 7 patch colours (or none), 6 eye colours, 7 collars (or none), 7 accessories, and her name. It all applies to her tray icon too, and **Surprise me** picks a random look.
+- **Look and place:** three sizes, desktop-only (app windows cover her) or **Always on top**, and **Hide Cupcake** from the tray.
+- **Updates:** checks GitHub daily, then one click downloads, verifies and installs the new version.
+- **Light:** 30 fps while moving, 10 while sitting, 4 asleep, almost nothing while hidden.
+
+</details>
+
+## Privacy
+
+- No telemetry, no analytics, no account.
+- Cupcake goes online only to:
+  - check this repository's latest release on GitHub, once a day (switch it off in **Updates > Check automatically**);
+  - download the new `Cupcake-setup.exe` and its `SHA256SUMS.txt` from GitHub, only after you click **Update** and say yes.
+
+  Nothing about you or your PC is sent: only a plain request for the latest release.
+- Your settings and undo history stay on your PC in `%APPDATA%\DesktopCat`.
+- Clipboard history lives in memory only and is never written to disk. Copies that password managers mark as private are skipped.
+- Cleaning only moves files inside your own Desktop or Downloads folder, and only after you say yes.
+- Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+## FAQ
+
+**Why does Windows warn about an unknown publisher?**
+
+The installer isn't signed with a code-signing certificate yet, so SmartScreen doesn't recognise it. Choose **More info**, then **Run anyway**. You can check a download against the SHA-256 on its release page (see [SECURITY.md](SECURITY.md)).
+
+**My antivirus flags Cupcake.**
+
+Some antivirus programs wrongly flag apps built with PyInstaller. The full source is here, and every release is built in the open by GitHub Actions. Please report it as a false positive to your antivirus.
+
+**She carries paper files instead of my real icons.**
+
+Windows won't let icons move while **Auto arrange icons** is on. Right-click the desktop, open **View**, switch it off, and run **Clean my desktop** again.
+
+**How do I make her stay on one screen?**
+
+Right-click her, open **Screens**, and switch off the screens you don't want her on.
+
+**How do I stop her starting with Windows?**
+
+Remove **Cupcake** from **Settings > Apps > Startup**, or run the installer again and untick the option.
+
+## Build from source
+
+<details>
+<summary>For developers</summary>
+
+Cupcake is a single Python app (tkinter and ctypes, standard library only), packaged with PyInstaller and installed with Inno Setup.
+
+```bat
+pythonw cupcake.py          :: run from source
+build_installer.bat         :: dist\Cupcake\Cupcake.exe and dist\Cupcake-setup.exe
+```
+
+`build_installer.bat` needs Python 3.9+ and Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Pushing a `v*` tag makes GitHub Actions build the installer and publish it with its SHA-256 on the Releases page.
+
+</details>
+
+## Made with AI
+
+Cupcake was built through a conversation with [Claude](https://claude.ai), an AI assistant made by Anthropic. Claude wrote the code, drew Cupcake's pixel art in code, made the demo video, and set up the installer and the GitHub build. A human (the repository owner) came up with the ideas, tested every version on Windows, and decided what to keep.
+
+## License
+
+Cupcake is free software under the [GNU General Public License v2.0 or later](LICENSE). Every release includes its complete source code. Third-party components and their licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+<sub>Cupcake is a cream-and-caramel cat. She is not a real cupcake. Please do not eat her.</sub>
