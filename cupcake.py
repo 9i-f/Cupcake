@@ -34,7 +34,7 @@ REPO = "9i-f/cupcake"    # where releases (and updates) come from
 DATA_NAME = "DesktopCat"  # settings / history folder (kept so old undo history still works)
 KEY = "#ff00fe"          # transparent colour key (never used in sprites)
 FPS = 30
-TOP = 30                 # space above the cat for bubbles / effects
+TOP = 50                 # space above the cat for bubbles (up to 3 short lines) / effects
 IS_WIN = sys.platform == "win32"
 
 CATEGORIES = {
@@ -287,10 +287,18 @@ def make_overlay_window(root, w, h):
     return win, cv
 
 
-def bubble(cv, cx, top, text, fill="#ffffff", fg="#2b2b2b"):
-    """Opaque speech bubble (opaque so text anti-aliasing never touches the colour key)."""
-    t = cv.create_text(cx, top + 9, text=text, font=("Segoe UI", 9, "bold"), fill=fg)
+def bubble(cv, cx, top, text, fill="#ffffff", fg="#2b2b2b", max_w=None):
+    """Opaque speech bubble (opaque so text anti-aliasing never touches the colour key).
+    With max_w the text wraps onto more lines and the bubble is kept inside the window."""
+    size = 9 if len(text) <= 14 or not max_w else 8
+    kw = {"width": max_w - 14, "justify": "center"} if max_w else {}
+    t = cv.create_text(cx, top + 3, text=text, font=("Segoe UI", size, "bold"), fill=fg, anchor="n", **kw)
     x0, y0, x1, y1 = cv.bbox(t)
+    if max_w:   # nudge back inside the window if it pokes out at a side
+        dx = max(0, 3 - (x0 - 5)) - max(0, (x1 + 5) - (max_w - 3))
+        if dx:
+            cv.move(t, dx, 0)
+            x0, x1 = x0 + dx, x1 + dx
     r = cv.create_rectangle(x0 - 5, y0 - 2, x1 + 5, y1 + 2, fill=fill, outline="#3a2418", width=2)
     cv.tag_raise(t)
     return (r, t)
@@ -702,7 +710,7 @@ class Cat:
     # ---------- speech / effects
     def say(self, text, secs=2.0):
         self.clear_bubble()
-        self.bubble_items = bubble(self.cv, self.W // 2, 2, text)
+        self.bubble_items = bubble(self.cv, self.W // 2, 2, text, max_w=self.W)
         self.bubble_until = time.time() + secs
 
     def clear_bubble(self):
@@ -913,7 +921,7 @@ class Cat:
             return
         if job.result:
             self.update_info = job.result
-            self.say(f"v{job.result['version']} is out! Right-click me", 4)
+            self.say(f"v{job.result['version']} is out! Right-click me", 5)
             if self.tray:
                 self.tray.set_tip(f"{self.name}: update v{job.result['version']} available")
         elif manual:
@@ -937,13 +945,13 @@ class Cat:
         if not ok:
             return
         self.dl_job = UPD.Job(UPD.download, info)
-        self.say("Downloading... 0%", 99)
+        self.say("Downloading 0%", 99)
         self.root.after(300, self.poll_download)
 
     def poll_download(self):
         job = self.dl_job
         if not job.done:
-            self.say(f"Downloading... {int(job.progress * 100)}%", 99)
+            self.say(f"Downloading {int(job.progress * 100)}%", 99)
             self.root.after(300, self.poll_download)
             return
         self.dl_job = None
