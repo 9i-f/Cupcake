@@ -916,8 +916,10 @@ class Cat:
                                              "then check again.", parent=self.root)
                 else:
                     self.say("Couldn't reach GitHub", 2)
-                    messagebox.showinfo(APP, f"Couldn't check for updates:\n{job.error}\n\n"
-                                             "Check your internet connection and try again.", parent=self.root)
+                    busy = "403" in job.error or "429" in job.error
+                    messagebox.showinfo(APP, f"Couldn't check for updates:\n{job.error}\n\n" + (
+                        "GitHub is limiting requests from your network for a while. Try again in an hour."
+                        if busy else "Check your internet connection and try again."), parent=self.root)
             return
         if job.result:
             self.update_info = job.result

@@ -9,9 +9,11 @@ import re
 import tempfile
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = "https://api.github.com/repos/{repo}/releases/latest"
+WEB = "https://github.com"
 SETUP_NAME = "Cupcake-setup.exe"
 SUMS_NAME = "SHA256SUMS.txt"
 
@@ -45,22 +47,49 @@ def _get(url, timeout=15):
     return urllib.request.urlopen(req, timeout=timeout)
 
 
+def latest_tag_web(repo):
+    """The latest release's tag, read from github.com's own redirect. This isn't limited like the API
+    (which allows only 60 requests an hour per network), so it always works on a public repo."""
+    final = None
+    for method in ("HEAD", "GET"):        # some networks refuse HEAD; GET works everywhere
+        req = urllib.request.Request(f"{WEB}/{repo}/releases/latest", method=method,
+                                     headers={"User-Agent": "Cupcake-desktop-cat"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                final = r.geturl()
+            break
+        except urllib.error.HTTPError as ex:
+            if ex.code == 404:   # private repository (or no such repository)
+                raise LookupError("no-release") from None
+            if method == "GET":
+                raise RuntimeError(f"GitHub answered HTTP {ex.code}") from None
+    m = re.search(r"/releases/tag/([^/?#]+)", final)
+    if not m:                # redirected to the releases list: nothing published yet
+        raise LookupError("no-release")
+    return urllib.parse.unquote(m.group(1))
+
+
 def check(job, repo, current):
-    """The newest release if it is newer than `current`, else None."""
-    try:
-        with _get(API.format(repo=repo)) as r:
-            rel = json.load(r)
-    except urllib.error.HTTPError as ex:
-        if ex.code == 404:   # no published release yet, or the repository is private
-            raise LookupError("no-release") from None
-        raise RuntimeError(f"GitHub answered HTTP {ex.code}") from None
-    tag = rel.get("tag_name", "")
-    if rel.get("draft") or rel.get("prerelease") or parse_version(tag) <= parse_version(current):
+    """The newest release if it is newer than `current`, else None.
+    The tag comes from github.com's redirect; the API is only asked for the release notes (optional)."""
+    tag = latest_tag_web(repo)
+    if parse_version(tag) <= parse_version(current):
         return None
-    assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
-    return {"tag": tag, "version": tag.lstrip("vV"), "notes": (rel.get("body") or "").strip(),
-            "page": rel.get("html_url", f"https://github.com/{repo}/releases/latest"),
-            "setup": assets.get(SETUP_NAME), "sums": assets.get(SUMS_NAME)}
+    base = f"https://github.com/{repo}/releases"
+    info = {"tag": tag, "version": tag.lstrip("vV"), "notes": "", "page": f"{base}/tag/{tag}",
+            "setup": f"{base}/download/{tag}/{SETUP_NAME}", "sums": f"{base}/download/{tag}/{SUMS_NAME}"}
+    try:   # nice to have: the notes; fine to skip if the API is busy or rate-limited
+        with _get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", timeout=10) as r:
+            rel = json.load(r)
+        info["notes"] = (rel.get("body") or "").strip()
+        names = {a["name"] for a in rel.get("assets", [])}
+        if SETUP_NAME not in names:
+            info["setup"] = None          # release exists but has no installer (yet)
+        if SUMS_NAME not in names:
+            info["sums"] = None
+    except Exception:
+        pass
+    return info
 
 
 def download(job, info):
