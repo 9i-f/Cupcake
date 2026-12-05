@@ -901,7 +901,15 @@ class Cat:
         save_cfg(self.cfg)
         if job.error:
             if manual:
-                self.say("Couldn't reach GitHub", 2)
+                if job.error == "no-release":
+                    self.say("No release on GitHub yet", 2.5)
+                    messagebox.showinfo(APP, f"GitHub has no published release of {REPO} yet, or the repository is private.\n\n"
+                                             "Make the repository public and publish a release (run release.bat), "
+                                             "then check again.", parent=self.root)
+                else:
+                    self.say("Couldn't reach GitHub", 2)
+                    messagebox.showinfo(APP, f"Couldn't check for updates:\n{job.error}\n\n"
+                                             "Check your internet connection and try again.", parent=self.root)
             return
         if job.result:
             self.update_info = job.result

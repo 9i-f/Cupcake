@@ -8,6 +8,7 @@ import os
 import re
 import tempfile
 import threading
+import urllib.error
 import urllib.request
 
 API = "https://api.github.com/repos/{repo}/releases/latest"
@@ -46,8 +47,13 @@ def _get(url, timeout=15):
 
 def check(job, repo, current):
     """The newest release if it is newer than `current`, else None."""
-    with _get(API.format(repo=repo)) as r:
-        rel = json.load(r)
+    try:
+        with _get(API.format(repo=repo)) as r:
+            rel = json.load(r)
+    except urllib.error.HTTPError as ex:
+        if ex.code == 404:   # no published release yet, or the repository is private
+            raise LookupError("no-release") from None
+        raise RuntimeError(f"GitHub answered HTTP {ex.code}") from None
     tag = rel.get("tag_name", "")
     if rel.get("draft") or rel.get("prerelease") or parse_version(tag) <= parse_version(current):
         return None
