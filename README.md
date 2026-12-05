@@ -142,7 +142,9 @@ pythonw cupcake.py          :: run from source
 build_installer.bat         :: dist\Cupcake\Cupcake.exe and dist\Cupcake-setup.exe
 ```
 
-`build_installer.bat` needs Python 3.9+ and Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Pushing a `v*` tag makes GitHub Actions build the installer and publish it with its SHA-256 on the Releases page.
+`build_installer.bat` needs Python 3.9+ and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+
+**To release a new version**, commit and push your changes, then push a tag like `v1.2.2`; GitHub Actions then builds `Cupcake-setup.exe` and publishes it with its SHA-256 on the Releases page, and installed copies offer the update within a day.
 
 </details>
 
