@@ -1,4 +1,4 @@
-"""Cupcake: a cream-and-caramel chibi cat, drawn in plain Python (no image files, no libraries).
+"""Cupcake: a cream-and-caramel chibi cat (or a duck, if you pick one), drawn in plain Python (no image files, no libraries).
 
 Every frame is built from shaded parts (ellipses, tubes, polygons) on a small grid, lit from the top left,
 then given a 1 px outline that is softer on the lit side. Frames are made on demand and cached.
@@ -74,12 +74,44 @@ COLLARS = {     # main, shade; None = no collar
     "None":   None,
 }
 ACCESSORIES = ["None", "Bow", "Party hat", "Crown", "Beanie", "Flower", "Glasses"]
-DEFAULT_STYLE = {"fur": "Cream", "patches": "Caramel", "eyes": "Violet", "collar": "Pink", "accessory": "None"}
+PETS = ["Cat", "Duck"]
+FEATHERS = {     # duck body, shadow .. highlight
+    "Sunny":   ["#c98a12", "#eeb52a", "#ffd64a", "#ffe98a", "#fff8cf"],
+    "Snow":    ["#a9a6b8", "#d6d4e0", "#eeedf4", "#f9f8fc", "#ffffff"],
+    "Mallard": ["#5e4630", "#86684a", "#a88a68", "#c7aa88", "#e2cba9"],
+    "Grey":    ["#5e5c68", "#83808f", "#a6a3b2", "#c6c3d0", "#e2e0ea"],
+    "Midnight":["#141218", "#24212b", "#36323f", "#4b4656", "#666070"],
+    "Strawberry":["#c46a8a", "#e890ad", "#f7b4c9", "#ffd3e0", "#ffeef4"],
+    "Sky":     ["#4f79b0", "#78a2d6", "#a2c6ef", "#c8e0fb", "#eaf4ff"],
+    "Mint":    ["#5e9e8c", "#86c2ae", "#acdccb", "#cdeee2", "#ecfbf5"],
+}
+HEADS = {        # duck head, dark .. light; None = same as the body
+    "Same":    None,
+    "Green":   ["#174a2c", "#246c40", "#348f55", "#56b274"],
+    "Teal":    ["#14504e", "#1f716d", "#2f948e", "#55b6ae"],
+    "Brown":   ["#4a2e1a", "#6c4428", "#8f5d3a", "#ad7a52"],
+    "Grey":    ["#3f3c48", "#5e5a69", "#7e7a8b", "#9d99aa"],
+    "White":   ["#b8b5c4", "#dddbe6", "#f2f1f6", "#ffffff"],
+}
+BEAKS = {        # duck beak and feet: shade, main, light
+    "Orange":  ("#c2561a", "#f0842c", "#ffb357"),
+    "Yellow":  ("#c48c0e", "#f0bd2a", "#ffe175"),
+    "Pink":    ("#c45a80", "#f088aa", "#ffb8cc"),
+    "Red":     ("#a82c2c", "#e04a3c", "#ff8070"),
+    "Black":   ("#141218", "#2e2b34", "#55515e"),
+}
+DEFAULT_STYLE = {"pet": "Cat", "fur": "Cream", "patches": "Caramel", "eyes": "Violet", "collar": "Pink",
+                 "accessory": "None", "feathers": "Sunny", "head": "Same", "beak": "Orange"}
+PET = "Cat"
+FEATH = FEATHERS["Sunny"]
+HEADC = None
+BEAK = BEAKS["Orange"]
 
 
 def set_style(style):
     """Recolour Cupcake. style: {'fur', 'patches', 'eyes', 'collar', 'accessory'} (names from the tables above)."""
     global CREAM, CARAMEL, LINE_LIT, LINE_DARK, EYE, EYE_LOW, EYE_HI2, COLLAR, COLLAR_D, ACCESSORY
+    global PET, FEATH, HEADC, BEAK
     st = dict(DEFAULT_STYLE, **(style or {}))
     CREAM = FUR.get(st["fur"], FUR["Cream"])
     p = PATCHES.get(st["patches"], PATCHES["Caramel"]) if st["patches"] in PATCHES else PATCHES["Caramel"]
@@ -93,6 +125,16 @@ def set_style(style):
     c = COLLARS.get(st["collar"], COLLARS["Pink"]) if st["collar"] in COLLARS else COLLARS["Pink"]
     COLLAR, COLLAR_D = c if c else (None, None)
     ACCESSORY = st["accessory"] if st["accessory"] in ACCESSORIES else "None"
+    PET = st["pet"] if st["pet"] in PETS else "Cat"
+    FEATH = FEATHERS.get(st["feathers"], FEATHERS["Sunny"])
+    HEADC = HEADS.get(st["head"]) if st["head"] in HEADS else None
+    BEAK = BEAKS.get(st["beak"], BEAKS["Orange"])
+    if PET == "Duck":   # outline follows the feathers
+        if st["feathers"] == "Midnight":
+            LINE_LIT, LINE_DARK = "#5a5268", "#07060a"
+        else:
+            LINE_DARK = _mix(FEATH[0], "#000000", 0.6)
+            LINE_LIT = _mix(FEATH[0], "#000000", 0.22)
 PAPER = ["#9aa3b2", "#e6eaf0", "#ffffff"]
 DOC_COLORS = {
     "Images": "#4fb0ff", "Documents": "#5b8def", "Videos": "#ff6b6b", "Music": "#c77dff",
@@ -277,30 +319,35 @@ def head(g, cx, cy, eyes="open", hat=False, look=0, yawn=False):
         g.set(cx + 4, cy - 6.5, "#fffbe0"); g.set(cx + 5, cy - 6.5, HAT[3])
 
 
-def accessory(g, cx, cy, ex0, ex1):
+def accessory(g, cx, cy, ex0, ex1, k=1.0):
+    """Draw the chosen accessory on a head centred at (cx, cy); k scales it for smaller heads (the duck)."""
     a = ACCESSORY
     tint = COLLAR or "#ff6f9e"
     tint_d = COLLAR_D or "#c9467a"
-    if a == "Bow":                      # a bow on her right ear
-        bx, by = cx + 5, cy - 7
+    if a == "Bow":                      # a bow on the right side of the head
+        bx, by = cx + 5 * k, cy - 7 * k
         for dx, dy in ((-2, -1), (-2, 0), (-2, 1), (-1, 0), (1, 0), (2, -1), (2, 0), (2, 1)):
             g.set(bx + dx, by + dy, tint)
         g.set(bx, by, tint_d); g.set(bx - 2, by + 1, tint_d); g.set(bx + 2, by + 1, tint_d)
     elif a == "Party hat":              # a striped cone with a pompom
-        for i in range(7):
-            w = (6 - i) * 0.55
-            y = cy - 6 - i
+        n = 7 if k >= 1 else 6
+        for i in range(n):
+            w = (n - 1 - i) * 0.55
+            y = cy - 6 * k - i
             for x in range(int(-w), int(w) + 1):
                 g.set(cx + 1 + x, y, "#ffd34a" if (i // 2) % 2 == 0 else tint)
-        g.set(cx + 1, cy - 13, "#ffffff"); g.set(cx, cy - 13, "#ffffff"); g.set(cx + 1, cy - 14, "#ffffff")
+        top = cy - 6 * k - n
+        g.set(cx + 1, top, "#ffffff"); g.set(cx, top, "#ffffff"); g.set(cx + 1, top - 1, "#ffffff")
     elif a == "Crown":
-        for i in range(-4, 5):
-            g.set(cx + i, cy - 7, "#e0a418"); g.set(cx + i, cy - 8, "#ffd23e")
-        for px in (-4, 0, 4):
-            g.set(cx + px, cy - 9, "#ffd23e"); g.set(cx + px, cy - 10, "#fff3a6")
+        w = 4 if k >= 1 else 3
+        y = cy - 7 * k
+        for i in range(-w, w + 1):
+            g.set(cx + i, y, "#e0a418"); g.set(cx + i, y - 1, "#ffd23e")
+        for px in (-w, 0, w):
+            g.set(cx + px, y - 2, "#ffd23e"); g.set(cx + px, y - 3, "#fff3a6")
         for px in (-2, 2):
-            g.set(cx + px, cy - 9, "#ffd23e")
-        g.set(cx, cy - 8, "#e84a4a"); g.set(cx - 3, cy - 8, "#4f8ef0"); g.set(cx + 3, cy - 8, "#3fb37f")
+            g.set(cx + px, y - 2, "#ffd23e")
+        g.set(cx, y - 1, "#e84a4a"); g.set(cx - w + 1, y - 1, "#4f8ef0"); g.set(cx + w - 1, y - 1, "#3fb37f")
     elif a == "Beanie":                 # a knitted cap with a pompom
         def bf(nx, ny):
             if ny > 0.2:
@@ -308,15 +355,15 @@ def accessory(g, cx, cy, ex0, ex1):
             if ny > -0.05:
                 return tint_d
             return tint if int((nx + 1) * 6) % 2 == 0 else _mix(tint, "#ffffff", 0.25)
-        g.ellipse(cx, cy - 4.4, 8.6, 5.4, bf)
-        g.ellipse(cx, cy - 10.6, 1.8, 1.6, "#ffffff")
-    elif a == "Flower":                 # a flower tucked behind her left ear
-        fx, fy = cx - 5, cy - 7
+        g.ellipse(cx, cy - 4.4 * k, 8.6 * k, 5.4 * k, bf)
+        g.ellipse(cx, cy - 10.6 * k, 1.8, 1.6, "#ffffff")
+    elif a == "Flower":                 # a flower tucked behind the left side of the head
+        fx, fy = cx - 5 * k, cy - 7 * k
         for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
             g.set(fx + dx, fy + dy, tint)
         g.set(fx - 1, fy - 1, _mix(tint, "#ffffff", 0.4)); g.set(fx + 1, fy + 1, tint_d)
         g.set(fx, fy, "#ffd34a")
-    elif a == "Glasses":                # round glasses over her eyes
+    elif a == "Glasses":                # round glasses over the eyes
         for ex in (ex0, ex1):
             for dx, dy in ((-1, -2), (-1, -1), (-1, 0), (-1, 1), (2, -2), (2, -1), (2, 0), (2, 1),
                            (0, -3), (1, -3), (0, 2), (1, 2)):
@@ -445,6 +492,217 @@ def pick(g, t, hat, carry):
         paper(g, MOUTH[0] - 1, -7, DOC_COLORS.get(carry, "#adb5bd"))
 
 
+
+# ---------------------------------------------------------------- the duck
+DUCK_R, DUCK_RY = 6.4, 5.8
+
+
+def d_body(g, cx, cy, rx, ry, lift=0.0):
+    def f(nx, ny):
+        if ny > 0.35:
+            return tone(FEATH, nx, (ny - 0.35) / 0.65, 0.45)
+        return tone(FEATH, nx, ny, lift)
+    g.ellipse(cx, cy, rx, ry, f)
+
+
+def d_wing(g, cx, cy, rx, ry):
+    W = FEATH[:4]
+    def f(nx, ny):
+        if nx < -0.55 and int((ny + 1) * 3) % 2 == 0:     # feather tips at the back
+            return W[0]
+        return tone(W, nx, ny, 0.1)
+    g.ellipse(cx, cy, rx, ry, f)
+
+
+def d_wing_up(g, pts):
+    W = FEATH[:4]
+    g.poly(pts, lambda x, y: W[2] if y < pts[1][1] + 4 else W[1])
+
+
+def d_tail(g, x, y, wag=0.0):
+    g.poly([(x + 3, y + 1), (x - 3 + wag, y - 5), (x - 2 + wag * 0.5, y - 1), (x + 1, y + 3)],
+           lambda px, py: FEATH[3] if py < y - 2 else FEATH[2])
+
+
+def d_foot(g, x, y=0.0, far=False, lift=0.0):
+    sh, main, light = BEAK
+    c = sh if far else main
+    for yy in (y - 3 - lift, y - 2 - lift):
+        g.set(x + 1, yy, c)
+    for dx in range(0, 4):
+        g.set(x + dx, y - 1 - lift, c if dx else sh)
+    if not far:
+        g.set(x + 2, y - 1 - lift, light)
+
+
+def d_neck(g, a, b, r=2.7):
+    g.tube([a, b], r, lambda u, v: tone(HEADC or FEATH, -0.3, -0.2 + u * 0.3) if u > 0.6 and HEADC
+           else (FEATH[1] if v > 0.7 else FEATH[3]))
+
+
+def bowtie(g, cx, cy):
+    if not COLLAR:
+        return
+    for dx, dy in ((-2, -1), (-2, 0), (-2, 1), (-1, 0), (1, 0), (2, -1), (2, 0), (2, 1)):
+        g.set(cx + dx, cy + dy, COLLAR)
+    g.set(cx, cy, COLLAR_D); g.set(cx - 2, cy + 1, COLLAR_D); g.set(cx + 2, cy + 1, COLLAR_D)
+
+
+def d_head(g, cx, cy, eyes="open", hat=False, look=0, yawn=False):
+    R, RY = DUCK_R, DUCK_RY
+    H = HEADC or FEATH
+    g.ellipse(cx, cy, R, RY, lambda nx, ny: tone(H, nx, ny, 0.15))
+    # a little tuft on top
+    g.set(cx - 1, cy - RY - 0.5, H[-1]); g.set(cx, cy - RY - 1.5, H[-1]); g.set(cx + 1, cy - RY - 0.5, H[-2])
+    ex0, ex1 = cx - 3 + look, cx + 1.5 + look
+    # rosy cheeks (under the beak)
+    for bx in (ex0 - 1.5, ex0 - 0.5):
+        g.set(bx, cy + 1.5, BLUSH)
+    if eyes == "open":
+        for ex in (ex0, ex1):
+            for dy in (-2, -1, 0):
+                for dx in (0, 1):
+                    g.set(ex + dx, cy + dy, EYE_LOW if dy == 0 else EYE)
+            g.set(ex, cy - 2, WHITE)
+            g.set(ex + 1, cy - 1, EYE_HI2)
+    else:
+        for ex in (ex0, ex1):
+            g.set(ex - 0.5, cy - 0.5, EYE); g.set(ex + 0.5, cy - 1.5, EYE); g.set(ex + 1.5, cy - 1.5, EYE); g.set(ex + 2.5, cy - 0.5, EYE)
+    # the beak, poking out to the right (3/4 view)
+    sh, main, light = BEAK
+    bx, by = cx + 3.4 + look, cy + 2.4
+    if yawn:
+        g.ellipse(bx, by - 0.6, 3.8, 1.3, lambda a, b: light if b < -0.2 else main)
+        g.ellipse(bx - 0.4, by + 1.2, 2.2, 1.0, "#7a2c40")
+        g.ellipse(bx - 0.2, by + 2.2, 3.2, 1.0, lambda a, b: main if b < 0 else sh)
+    else:
+        g.ellipse(bx, by, 3.9, 1.7, lambda a, b: light if b < -0.35 else (sh if b > 0.45 else main))
+        for x in range(int(bx - 2), int(bx + 3)):
+            g.set(x, by + 0.4, sh)
+        g.set(bx + 1.5, by - 0.8, sh)
+    k = R / 8.4
+    if not hat and ACCESSORY != "None":
+        accessory(g, cx, cy + 0.6, ex0, ex1, k)
+    if hat:
+        def hf(nx, ny):
+            if ny > 0.15:
+                return None
+            l = -nx * 0.6 - ny * 0.8
+            return HAT[3] if l > 0.75 else HAT[2] if l > 0.2 else HAT[1]
+        g.ellipse(cx, cy - 3.4, 6.4, 4.4, hf)
+        for i in range(-7, 9):
+            g.set(cx + i, cy - 2.6, HAT[1] if i < 1 else HAT[0])
+        g.set(cx - 1, cy - 7.6, HAT[3]); g.set(cx, cy - 7.6, HAT[3])
+        g.set(cx + 3, cy - 5.2, "#fffbe0")
+
+
+def d_walk(g, t, hat, carry):
+    ph = (t / WALK_D) * math.tau
+    bob = abs(math.sin(ph)) * 0.9
+    tilt = math.sin(ph) * 0.5
+    for x, off, far in ((-4, math.pi, True), (1, 0, False)):
+        if far:
+            d_foot(g, x + math.sin(ph + off) * 2, 0, True, max(0.0, math.cos(ph + off)) * 1.2)
+    d_tail(g, -9, -9 - bob, math.sin(ph * 2) * 1.2)
+    d_body(g, -1, -7.5 - bob, 9, 6)
+    d_wing(g, -2.5 + tilt, -8 - bob, 5.6, 3.4)
+    for x, off, far in ((-4, math.pi, True), (1, 0, False)):
+        if not far:
+            d_foot(g, x + math.sin(ph + off) * 2, 0, False, max(0.0, math.cos(ph + off)) * 1.2)
+    hy = -16.5 - bob * 1.1
+    d_neck(g, (5, -10 - bob), (8, hy + 3))
+    d_head(g, 9, hy, hat=hat)
+    bowtie(g, 7, -10.5 - bob)
+    if carry:
+        paper(g, MOUTH[0] - 2, MOUTH[1] - 4 - round(bob), DOC_COLORS.get(carry, "#adb5bd"))
+
+
+def d_sit(g, t, hat, blink=False, flick=0.0, paw=False, groom=False, yawn=False):
+    tw = math.sin(t * math.tau) * flick
+    d_tail(g, -9, -7, tw * 0.6)
+    d_body(g, -0.5, -5.6, 9.5, 5.6)
+    g.set(5, -0.5, BEAK[1]); g.set(6, -0.5, BEAK[1]); g.set(7, -0.5, BEAK[0])     # toes peeking out
+    if paw:     # wing raised, waving
+        d_wing_up(g, [(-4, -7), (1, -17), (5, -16), (2, -7)])
+    elif groom:
+        d_wing(g, -2, -7 + tw * 0.3, 5.8, 3.6)
+    else:
+        d_wing(g, -2, -6.2, 5.6, 3.3)
+    if groom:   # head bent down, nibbling the wing
+        d_neck(g, (1, -9), (0, -12))
+        d_head(g, 0.5, -13.5, eyes="closed", hat=hat, look=-1)
+        bowtie(g, 2, -9)
+    else:
+        d_neck(g, (1.5, -9), (1.5, -13))
+        d_head(g, 1.5, -16, eyes="closed" if (blink or yawn) else "open", hat=hat, yawn=yawn)
+        bowtie(g, 2, -10)
+
+
+def d_sleep(g, t, hat):
+    br = (math.sin(t * math.tau) + 1) * 0.5
+    d_tail(g, -10, -5)
+    d_body(g, -1, -4.6 - br * 0.4, 10.5, 4.6 + br * 0.4)
+    d_wing(g, -2.5, -5 - br * 0.4, 6, 3)
+    d_head(g, 6.5, -7.5 - br * 0.3, eyes="closed", hat=hat)
+
+
+def d_crouch(g, t, hat):
+    wig = math.sin(t * math.tau * 2) * 1.2
+    d_tail(g, -10, -6, wig)
+    d_foot(g, -4, 0, True)
+    d_body(g, -1 + wig * 0.2, -5, 10, 4.3)
+    d_wing(g, -3 + wig * 0.2, -5.4, 5.6, 2.8)
+    d_foot(g, 1, 0, False)
+    d_neck(g, (6, -6), (9, -7.5), 2.4)
+    d_head(g, 11, -8.5, hat=hat)
+
+
+def d_pounce(g, t, hat):
+    d_tail(g, -10, -14)
+    g.tube([(-7, -11), (-12, -9)], 0.8, BEAK[0]); g.tube([(-6, -10), (-11, -7)], 0.8, BEAK[1])
+    d_wing_up(g, [(-5, -14), (-8, -24), (-2, -23), (2, -14)])
+    d_body(g, -1, -13, 11, 4.5)
+    d_wing_up(g, [(-2, -14), (2, -25), (6, -23), (4, -14)])
+    d_neck(g, (7, -14), (10, -16), 2.4)
+    d_head(g, 12, -17.5, hat=hat, look=1)
+
+
+def d_stretch(g, t, hat):
+    d_tail(g, -8, -9, 1)
+    d_foot(g, -4, 0, True)
+    d_wing_up(g, [(-4, -9), (-10, -21), (-5, -21), (0, -10)])
+    d_body(g, -1, -7.5, 8.5, 6)
+    d_foot(g, 1, 0, False)
+    d_wing_up(g, [(-1, -10), (2, -23), (6, -21), (3, -9)])
+    d_neck(g, (4, -11), (6, -14))
+    d_head(g, 7, -16.5, eyes="closed", hat=hat, yawn=True)
+
+
+def d_hang(g, t, hat):
+    sw = math.sin(t * math.tau) * 1.5
+    d_foot(g, -3 + sw * 0.6, 0, True)
+    d_foot(g, 1 + sw, 0, False)
+    d_tail(g, -4, -5, -sw)
+    d_wing_up(g, [(-5, -14), (-10 - sw, -9), (-7 - sw, -6), (-4, -9)])
+    d_body(g, 0.5, -10.5, 6.5, 7.5)
+    d_wing_up(g, [(5, -14), (11 + sw, -10), (8 + sw, -7), (5, -9)])
+    d_neck(g, (0.5, -16), (0.5, -18))
+    d_head(g, 0.5, -22, hat=hat)
+    bowtie(g, 0.5, -16.5)
+
+
+def d_pick(g, t, hat, carry):
+    d_tail(g, -9, -11, 1)
+    d_foot(g, -4, 0, True)
+    d_body(g, -1.5, -7.5, 9, 5.6)
+    d_wing(g, -3, -8, 5.6, 3.3)
+    d_foot(g, 1, 0, False)
+    d_neck(g, (5, -9), (8, -9))
+    d_head(g, 10, -9.5, hat=hat)
+    if carry:
+        paper(g, MOUTH[0] - 1, -7, DOC_COLORS.get(carry, "#adb5bd"))
+
+
 # ---------------------------------------------------------------- frame table
 def _specs():
     sp = {}
@@ -476,6 +734,8 @@ def _specs():
 
 
 SPECS = _specs()
+DUCK = {walk: d_walk, sit: d_sit, sleep: d_sleep, crouch: d_crouch, pounce: d_pounce,
+        stretch: d_stretch, hang: d_hang, pick: d_pick}
 NAMES = set(SPECS)
 
 
@@ -483,13 +743,12 @@ def render(name):
     """The frame `name` as rows of '#rrggbb' or None, facing right."""
     fn, t, hat, extra = SPECS.get(name, SPECS["sit"])
     g = Grid()
-    if fn is walk:
-        walk(g, t, hat, extra)
-    elif fn is pick:
-        pick(g, t, hat, extra)
+    f = DUCK.get(fn, fn) if PET == "Duck" else fn
+    if fn is walk or fn is pick:
+        f(g, t, hat, extra)
     elif fn is sit:
-        sit(g, t, hat, **(extra or {}))
+        f(g, t, hat, **(extra or {}))
     else:
-        fn(g, t, hat)
+        f(g, t, hat)
     g.outline()
     return g.c

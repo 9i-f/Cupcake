@@ -21,7 +21,7 @@ def _face(size):
     """Cupcake's face cropped from her sitting frame, scaled to size x size (nearest neighbour)."""
     g = ART.render("sit")
     # head region of the sitting frame
-    x0, y0, w = ART.OX + 1 - 11, 0, 23
+    x0, y0, w = (ART.OX + 2 - 9, 4, 19) if ART.PET == "Duck" else (ART.OX + 1 - 11, 0, 23)
     crop = [[(g[y][x] if 0 <= y < ART.FH and 0 <= x < ART.FW else None) for x in range(x0, x0 + w)] for y in range(y0, y0 + w)]
     return [[crop[int(y * w / size)][int(x * w / size)] for x in range(size)] for y in range(size)]
 

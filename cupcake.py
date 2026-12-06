@@ -255,21 +255,74 @@ def to_photo(grid, scale):
     return img.zoom(scale, scale) if scale > 1 else img
 
 
+_W32 = {}
+
+
+def _w32():
+    """Private ctypes prototypes for the layering calls (so other modules' windll settings are not touched)."""
+    if not _W32 and IS_WIN:
+        from ctypes import wintypes as W
+        u = ctypes.windll.user32
+        P = lambda name, res, *a: ctypes.WINFUNCTYPE(res, *a)((name, u))
+        _W32.update(
+            root=P("GetAncestor", W.HWND, W.HWND, W.UINT),
+            pos=P("SetWindowPos", W.BOOL, W.HWND, W.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, W.UINT),
+            fg=P("GetForegroundWindow", W.HWND),
+            cls=P("GetClassNameW", ctypes.c_int, W.HWND, W.LPWSTR, ctypes.c_int),
+            prev=P("GetWindow", W.HWND, W.HWND, W.UINT),
+            exstyle=P("GetWindowLongW", W.LONG, W.HWND, ctypes.c_int),
+            iconic=P("IsIconic", W.BOOL, W.HWND),
+            show=P("ShowWindow", W.BOOL, W.HWND, ctypes.c_int),
+        )
+    return _W32
+
+
+def desktop_window_in_front():
+    """The desktop's window if it is the active window (after Win+D / "Show desktop",
+    or when the wallpaper was clicked), else None."""
+    D = _w32()
+    fg = D["fg"]()
+    if not fg:
+        return None
+    buf = ctypes.create_unicode_buffer(32)
+    D["cls"](fg, buf, 32)
+    return fg if buf.value in ("WorkerW", "Progman") else None
+
+
 def set_layer(win, on_top):
     """on_top=False keeps the window at the bottom of the window stack: it sits on the desktop
-    and every app window covers it. on_top=True floats it above everything."""
+    and every app window covers it. on_top=True floats it above everything.
+    Either way, Win+D ("Show desktop") no longer hides it: when the desktop comes to the front,
+    the window is put just above the desktop instead of at the very bottom."""
     try:
         if getattr(win, "_dc_top", None) != bool(on_top):
             win.attributes("-topmost", bool(on_top))
             win._dc_top = bool(on_top)
+        if not IS_WIN:
+            if not on_top:
+                win.lower()
+            return
+        D = _w32()
+        hwnd = D["root"](win.winfo_id(), 2)  # GA_ROOT
+        if not hwnd:
+            return
+        if D["iconic"](hwnd):        # minimized by "Show desktop" / "minimize all": come back, without taking focus
+            D["show"](hwnd, 4)       # SW_SHOWNOACTIVATE
         if on_top:
             return
-        if IS_WIN:
-            hwnd = ctypes.windll.user32.GetAncestor(win.winfo_id(), 2)  # GA_ROOT
-            # HWND_BOTTOM, flags: NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER
-            ctypes.windll.user32.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200)
+        flags = 0x0001 | 0x0002 | 0x0010 | 0x0200   # NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER
+        desk = desktop_window_in_front()
+        if desk:
+            # put her right above the desktop window; if the window above it is a topmost one (the taskbar),
+            # use HWND_TOP instead so she never becomes topmost herself
+            after = D["prev"](desk, 3)                  # GW_HWNDPREV: the window just above the desktop
+            if after and D["exstyle"](after, -20) & 0x8:     # WS_EX_TOPMOST: use HWND_TOP instead
+                after = None
+            if after == hwnd:
+                return                                  # already right above the desktop
+            D["pos"](hwnd, after or 0, 0, 0, 0, 0, flags)   # 0 = HWND_TOP of the normal windows
         else:
-            win.lower()
+            D["pos"](hwnd, 1, 0, 0, 0, 0, flags)        # HWND_BOTTOM: every app window covers her
     except Exception:
         pass
 
@@ -752,10 +805,11 @@ class Cat:
         if self.job:
             self.say("Busy!", 1.2); return
         if self.state == "sleep":
-            self.say("...mrrp?", 1.5); self.set_state("idle", 2.5); return
+            self.say("...quack?" if self.is_duck() else "...mrrp?", 1.5); self.set_state("idle", 2.5); return
         for _ in range(2):
             self.spawn(self.heart)
-        self.say(random.choice(["Meow!", "Purrr", "Mrrp!", "Nya~"]), 1.4)
+        self.say(random.choice(["Quack!", "Quack quack!", "Wak!", "Honk?"] if self.is_duck()
+                               else ["Meow!", "Purrr", "Mrrp!", "Nya~"]), 1.4)
         self.set_state("idle", 2.0)
 
     def on_menu(self, e):
@@ -1134,6 +1188,14 @@ class Cat:
         set_layer(self.root, self.on_top)
         if self.folder and self.folder.visible:
             set_layer(self.folder.win, self.on_top)
+        extra = ([self.ball.win] if self.ball else []) + ([self.bfly.win] if self.bfly else []) \
+            + [g.win for g in self.gifts if not g.gone]
+        for w in extra:
+            try:
+                if w.winfo_exists():
+                    set_layer(w, self.on_top)
+            except tk.TclError:
+                pass
 
     def set_scale(self, s):
         if s == self.scale or self.job:
@@ -1449,6 +1511,12 @@ class Cat:
     THOUGHTS = ("Snack time?", "I love you!", "Pet me pls", "Who's a good cat? Me.", "Is it Friday?",
                 "*stares at nothing*", "Mew.", "I'm a cupcake!", "Zoom zoom?", "Did you drink water?",
                 "Stretch your back!", "That file looks messy...", "Purrr...")
+    DUCK_THOUGHTS = ("Snack time?", "I love you!", "Pet me pls", "Who's a good duck? Me.", "Is it Friday?",
+                     "*stares at nothing*", "Quack.", "I'm a cupcake!", "Zoom zoom?", "Did you drink water?",
+                     "Stretch your back!", "That file looks messy...", "Bread?", "Pond time?")
+
+    def is_duck(self):
+        return self.style.get("pet") == "Duck"
 
     def random_event(self, name=None):
         if self.job or self.hidden or self.state in ("fall", "drag"):
@@ -1466,7 +1534,7 @@ class Cat:
         elif name == "tailchase":
             self.set_state("spin", 2.2)
         elif name == "groom":
-            self.say("lick lick", 1.2)
+            self.say("preen preen" if self.is_duck() else "lick lick", 1.2)
             self.set_state("groom", 3.0)
         elif name == "stretch":
             self.set_state("stretch", 2.6)
@@ -1479,7 +1547,7 @@ class Cat:
             self.set_state("chase", 30)
         elif name == "think":
             hour = time.localtime().tm_hour
-            pool = list(self.THOUGHTS) + (["Good morning!"] if 5 <= hour < 11 else ["It's late... sleep?"] if hour >= 23 or hour < 4 else [])
+            pool = list(self.DUCK_THOUGHTS if self.is_duck() else self.THOUGHTS) + (["Good morning!"] if 5 <= hour < 11 else ["It's late... sleep?"] if hour >= 23 or hour < 4 else [])
             self.say(random.choice(pool), 2.6)
             self.set_state("idle", 3.0)
         elif name == "gift":
@@ -1498,9 +1566,10 @@ class Cat:
             self.pet = 0.0
             for _ in range(2): self.spawn(self.heart)
             if self.state == "sleep":
-                self.say("purr... zZ", 1.4)
+                self.say("quack... zZ" if self.is_duck() else "purr... zZ", 1.4)
             elif not self.hunt:
-                self.say(random.choice(["Purrr~", "More!", "Hehe", "Purr purr"]), 1.3)
+                self.say(random.choice(["Quack~", "More!", "Hehe", "Happy quack!"] if self.is_duck()
+                                       else ["Purrr~", "More!", "Hehe", "Purr purr"]), 1.3)
                 self.set_state("purr", 1.6)
 
     def pick_next(self):
@@ -1881,10 +1950,11 @@ class Cat:
         if self.folder.visible or self.folder.fx_items:
             self.folder.tick(k)
         self.layer_t += dt
-        if self.layer_t > 0.5 and not self.on_top and not self.menu_open:
+        # a quick layering check 4 times a second: keeps her on the desktop under apps,
+        # and brings her back right away after Win+D ("Show desktop")
+        if self.layer_t > 0.25 and not self.menu_open and not self.hidden:
             self.layer_t = 0.0
             self.apply_layer()
-            if self.ball: set_layer(self.ball.win, False)
 
         # adaptive frame rate: smooth when moving, almost free when sitting or asleep
         moving = (self.job or ball or self.bfly or self.effects or (self.hunt and self.state != "watch") or self.folder.fx_items

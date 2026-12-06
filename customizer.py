@@ -1,4 +1,4 @@
-"""The "Customize Cupcake" window: fur, patches, eyes, collar, an accessory and her name, with a live preview."""
+"""The "Customize Cupcake" window: pet (cat or duck), colours, an accessory and her name, with a live preview."""
 import random
 import tkinter as tk
 import tkinter.font as tkfont
@@ -76,22 +76,46 @@ class Customizer:
         e.grid(row=0, column=0, sticky="we", ipady=4)
         self.name_var.trace_add("write", lambda *a: self.name_lbl.config(text=self.name_var.get().strip()[:20] or "Cupcake"))
 
-        # colours
-        card = self.section(right, 2, "Colours")
-        self.rows, self.values = {}, {}
-        for r, (key, label, table, colour) in enumerate((
-                ("fur", "Fur", ART.FUR, lambda v: v[2]),
-                ("patches", "Patches", ART.PATCHES, lambda v: v[2] if v else None),
-                ("eyes", "Eyes", ART.EYES, lambda v: v[1]),
-                ("collar", "Collar", ART.COLLARS, lambda v: v[0] if v else None))):
-            tk.Label(card, text=label, font=self.fb, bg=CARD, fg=TEXT, width=8, anchor="w").grid(row=r, column=0, sticky="w", pady=3)
-            self.rows[key] = self.swatches(card, key, table, colour)
-            self.rows[key].grid(row=r, column=1, sticky="w", pady=3)
-            self.values[key] = tk.Label(card, text="", font=self.fs, bg=CARD, fg=SUB, width=10, anchor="w")
-            self.values[key].grid(row=r, column=2, sticky="w", padx=(8, 0))
+        # pet
+        card = self.section(right, 2, "Pet")
+        self.pet_btns = {}
+        for i, pet in enumerate(ART.PETS):
+            b = tk.Label(card, text=pet, font=self.fb, bg=CARD, fg=TEXT, width=118, pady=4, cursor="hand2",
+                         compound="left", padx=8, highlightthickness=1, highlightbackground=SEP)
+            b.grid(row=0, column=i, padx=3, pady=2, sticky="w")
+            b.bind("<Button-1>", lambda e, n=pet: self.pick("pet", n))
+            self.pet_btns[pet] = b
+
+        # colours: one set of rows per pet, only the chosen pet's set is shown
+        card = self.section(right, 4, "Colours")
+        self.colour_card = card
+        self.rowsets = {}
+        sets = {
+            "Cat": (("fur", "Fur", ART.FUR, lambda v: v[2]),
+                    ("patches", "Patches", ART.PATCHES, lambda v: v[2] if v else None),
+                    ("eyes", "Eyes", ART.EYES, lambda v: v[1]),
+                    ("collar", "Collar", ART.COLLARS, lambda v: v[0] if v else None)),
+            "Duck": (("feathers", "Feathers", ART.FEATHERS, lambda v: v[2]),
+                     ("head", "Head", ART.HEADS, lambda v: v[2] if v else None),
+                     ("beak", "Beak", ART.BEAKS, lambda v: v[1]),
+                     ("eyes", "Eyes", ART.EYES, lambda v: v[1]),
+                     ("collar", "Bow tie", ART.COLLARS, lambda v: v[0] if v else None)),
+        }
+        for pet, rows in sets.items():
+            fr = tk.Frame(card, bg=CARD)
+            fr.grid(row=0, column=0, sticky="w")
+            items = []
+            for r, (key, label, table, colour) in enumerate(rows):
+                tk.Label(fr, text=label, font=self.fb, bg=CARD, fg=TEXT, width=8, anchor="w").grid(row=r, column=0, sticky="w", pady=3)
+                cv = self.swatches(fr, key, table, colour)
+                cv.grid(row=r, column=1, sticky="w", pady=3)
+                lbl = tk.Label(fr, text="", font=self.fs, bg=CARD, fg=SUB, width=10, anchor="w")
+                lbl.grid(row=r, column=2, sticky="w", padx=(8, 0))
+                items.append((key, cv, lbl))
+            self.rowsets[pet] = (fr, items)
 
         # accessory
-        card = self.section(right, 4, "Accessory")
+        card = self.section(right, 6, "Accessory")
         self.acc_btns = {}
         for i, name in enumerate(ART.ACCESSORIES):
             b = tk.Label(card, text=name, font=self.f, bg=CARD, fg=TEXT, width=10, pady=4, cursor="hand2",
@@ -99,13 +123,13 @@ class Customizer:
             b.grid(row=i // 4, column=i % 4, padx=3, pady=3, sticky="we")
             b.bind("<Button-1>", lambda e, n=name: self.pick("accessory", n))
             self.acc_btns[name] = b
-        tk.Label(card, text="Her yellow hard hat still goes on while she cleans.", font=self.fs, bg=CARD, fg=SUB).grid(
+        tk.Label(card, text="The yellow hard hat still goes on while cleaning.", font=self.fs, bg=CARD, fg=SUB).grid(
             row=2, column=0, columnspan=4, sticky="w", pady=(6, 0))
 
         # footer
-        tk.Frame(right, bg=SEP, height=1).grid(row=6, column=0, columnspan=3, sticky="we", pady=(16, 10))
+        tk.Frame(right, bg=SEP, height=1).grid(row=8, column=0, columnspan=3, sticky="we", pady=(16, 10))
         bar = tk.Frame(right, bg=BG)
-        bar.grid(row=7, column=0, columnspan=3, sticky="we")
+        bar.grid(row=9, column=0, columnspan=3, sticky="we")
         for text, cmd in (("Surprise me", self.randomize), ("Reset", self.reset)):
             self.button(bar, text, cmd).pack(side="left", padx=(0, 6))
         self.button(bar, "Save", self.save, main=True).pack(side="right")
@@ -153,25 +177,60 @@ class Customizer:
         self.refresh()
 
     def refresh(self):
-        for key, cv in self.rows.items():
-            for name, ring in cv.items.items():
-                cv.itemconfig(ring, outline=ACCENT if self.style[key] == name else "")
-            self.values[key].config(text=self.style[key])
+        st = self.style
+        pet = st.get("pet", "Cat")
+        for p, (fr, items) in self.rowsets.items():
+            if p == pet:
+                fr.grid()
+            else:
+                fr.grid_remove()
+            for key, cv, lbl in items:
+                for name, ring in cv.items.items():
+                    cv.itemconfig(ring, outline=ACCENT if st[key] == name else "")
+                lbl.config(text=st[key])
         for name, b in self.acc_btns.items():
-            on = self.style["accessory"] == name
+            on = st["accessory"] == name
             b.config(bg=ACCENT if on else CARD, fg="#ffffff" if on else TEXT,
                      highlightbackground=ACCENT if on else SEP)
-        st = self.style
-        bits = [st["fur"] + " fur", "no patches" if st["patches"] == "None" else st["patches"].lower() + " patches",
-                st["eyes"].lower() + " eyes", "no collar" if st["collar"] == "None" else st["collar"].lower() + " collar"]
+        for name, b in self.pet_btns.items():
+            on = pet == name
+            b.config(image=self.pet_icon(name, ACCENT if on else CARD), bg=ACCENT if on else CARD, fg="#ffffff" if on else TEXT,
+                     highlightbackground=ACCENT if on else SEP)
+        if pet == "Duck":
+            bits = [st["feathers"] + " feathers", "" if st["head"] == "Same" else st["head"].lower() + " head",
+                    st["beak"].lower() + " beak", st["eyes"].lower() + " eyes",
+                    "" if st["collar"] == "None" else st["collar"].lower() + " bow tie"]
+        else:
+            bits = [st["fur"] + " fur", "no patches" if st["patches"] == "None" else st["patches"].lower() + " patches",
+                    st["eyes"].lower() + " eyes", "no collar" if st["collar"] == "None" else st["collar"].lower() + " collar"]
         if st["accessory"] != "None":
             bits.append(st["accessory"].lower())
-        self.summary.config(text=" · ".join(bits))
+        self.summary.config(text=" · ".join(b for b in bits if b))
+
+    def pet_icon(self, pet, bg):
+        """A small picture of the cat or the duck in the current colours, for the Pet buttons."""
+        st = dict(self.style, pet=pet)
+        key = ("icon", bg) + tuple(sorted(st.items()))
+        if key not in self.cache:
+            ART.set_style(st)
+            try:
+                g = ART.render("sit")
+            finally:
+                ART.set_style(self.app.style)
+            x0, y0, w = ART.OX - 16, 0, 32
+            rows = ["{" + " ".join((g[y][x] if 0 <= y < ART.FH and 0 <= x < ART.FW and g[y][x] else bg)
+                                   for x in range(x0, x0 + w)) + "}" for y in range(y0, y0 + w)]
+            img = tk.PhotoImage(width=w, height=w)
+            img.put(" ".join(rows))
+            self.cache[key] = img.zoom(2, 2)
+        return self.cache[key]
 
     def randomize(self):
-        self.style = {"fur": random.choice(list(ART.FUR)), "patches": random.choice(list(ART.PATCHES)),
+        pet = random.choice(ART.PETS)
+        self.style = {"pet": pet, "fur": random.choice(list(ART.FUR)), "patches": random.choice(list(ART.PATCHES)),
                       "eyes": random.choice(list(ART.EYES)), "collar": random.choice(list(ART.COLLARS)),
-                      "accessory": random.choice(ART.ACCESSORIES)}
+                      "accessory": random.choice(ART.ACCESSORIES), "feathers": random.choice(list(ART.FEATHERS)),
+                      "head": random.choice(list(ART.HEADS)), "beak": random.choice(list(ART.BEAKS))}
         self.refresh()
 
     def reset(self):

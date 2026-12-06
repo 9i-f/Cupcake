@@ -4,9 +4,7 @@
     <img src="docs/media/logo-light.png" alt="Cupcake" width="360">
   </picture>
 </p>
-<p align="center">
-  <img src="https://img.shields.io/badge/Made%20with%20%E2%9D%A4%EF%B8%8F%20by-Discord%3A%209i.f-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Made with love by Discord: 9i.f">
-</p>
+
 <h3 align="center">A little pixel cat who lives on your Windows desktop. Free.</h3>
 
 <p align="center">
@@ -90,6 +88,7 @@ Uninstalling keeps your settings and undo history in `%APPDATA%\DesktopCat`.
 - **PC mood:** live CPU, RAM and battery in her menu. She sweats when the CPU is busy, complains about full RAM or a low battery, and cheers when you plug in.
 - **Play:** a ball of yarn you can throw, and **Hunt my cursor**.
 - **Screens:** switch each screen on or off. Plugging a screen in or out is noticed within seconds.
+- **Cat or duck:** pick a **Duck** instead of a cat in Customize. She waddles, quacks, preens and cleans your desktop just the same, with 8 feather colours, 6 head colours (try green for a mallard), 5 beak colours and a bow tie.
 - **Customize:** 8 fur colours, 7 patch colours (or none), 6 eye colours, 7 collars (or none), 7 accessories, and her name. It all applies to her tray icon too, and **Surprise me** picks a random look.
 - **Look and place:** three sizes, desktop-only (app windows cover her) or **Always on top**, and **Hide Cupcake** from the tray.
 - **Updates:** checks GitHub daily, then one click downloads, verifies and installs the new version.
