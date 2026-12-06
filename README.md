@@ -4,7 +4,9 @@
     <img src="docs/media/logo-light.png" alt="Cupcake" width="360">
   </picture>
 </p>
-
+<p align="center">
+  <img src="https://img.shields.io/badge/Made%20with%20%E2%9D%A4%EF%B8%8F%20by-Discord%3A%209i.f-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Made with love by Discord: 9i.f">
+</p>
 <h3 align="center">A little pixel cat who lives on your Windows desktop. Free.</h3>
 
 <p align="center">
