@@ -269,31 +269,90 @@ def _w32():
             pos=P("SetWindowPos", W.BOOL, W.HWND, W.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, W.UINT),
             fg=P("GetForegroundWindow", W.HWND),
             cls=P("GetClassNameW", ctypes.c_int, W.HWND, W.LPWSTR, ctypes.c_int),
-            prev=P("GetWindow", W.HWND, W.HWND, W.UINT),
+            rel=P("GetWindow", W.HWND, W.HWND, W.UINT),
             exstyle=P("GetWindowLongW", W.LONG, W.HWND, ctypes.c_int),
             iconic=P("IsIconic", W.BOOL, W.HWND),
             show=P("ShowWindow", W.BOOL, W.HWND, ctypes.c_int),
+            pid=P("GetWindowThreadProcessId", W.DWORD, W.HWND, ctypes.POINTER(ctypes.c_ulong)),
+            valid=P("IsWindow", W.BOOL, W.HWND),
+            visible=P("IsWindowVisible", W.BOOL, W.HWND),
+            find=P("FindWindowW", W.HWND, W.LPCWSTR, W.LPCWSTR),
+            findex=P("FindWindowExW", W.HWND, W.HWND, W.HWND, W.LPCWSTR, W.LPCWSTR),
         )
     return _W32
 
 
-def desktop_window_in_front():
-    """The desktop's window if it is the active window (after Win+D / "Show desktop",
-    or when the wallpaper was clicked), else None."""
+_DESK = {"hwnd": None}
+
+
+def desktop_view():
+    """The top-level window that holds the desktop icons (Progman, or a WorkerW on some Windows versions).
+    Win+D ("Show desktop") brings this window to the front."""
     D = _w32()
-    fg = D["fg"]()
-    if not fg:
-        return None
-    buf = ctypes.create_unicode_buffer(32)
-    D["cls"](fg, buf, 32)
-    return fg if buf.value in ("WorkerW", "Progman") else None
+    h = _DESK["hwnd"]
+    if h and D["valid"](h) and D["findex"](h, None, "SHELLDLL_DefView", None):
+        return h
+    h = None
+    prog = D["find"]("Progman", None)
+    if prog and D["findex"](prog, None, "SHELLDLL_DefView", None):
+        h = prog
+    else:
+        w = D["findex"](None, None, "WorkerW", None)
+        for _ in range(64):
+            if not w:
+                break
+            if D["findex"](w, None, "SHELLDLL_DefView", None):
+                h = w
+                break
+            w = D["findex"](None, w, "WorkerW", None)
+    _DESK["hwnd"] = h or prog
+    return _DESK["hwnd"]
+
+
+def _class_of(hwnd):
+    buf = ctypes.create_unicode_buffer(64)
+    _w32()["cls"](hwnd, buf, 64)
+    return buf.value
+
+
+def _mine(hwnd):
+    pid = ctypes.c_ulong(0)
+    _w32()["pid"](hwnd, ctypes.byref(pid))
+    return pid.value == os.getpid()
+
+
+def _is_above(hwnd, other):
+    """True if hwnd is somewhere above `other` in the window stack."""
+    D = _w32()
+    h = D["rel"](hwnd, 2)           # GW_HWNDNEXT: walk down from hwnd
+    for _ in range(3000):
+        if not h:
+            return False
+        if h == other:
+            return True
+        h = D["rel"](h, 2)
+    return False
+
+
+def _right_above(hwnd, desk):
+    """True if hwnd sits just above `desk`, with only her own or invisible windows in between."""
+    D = _w32()
+    h = D["rel"](desk, 3)           # GW_HWNDPREV: walk up from the desktop
+    for _ in range(200):
+        if not h:
+            return False
+        if h == hwnd:
+            return True
+        if D["visible"](h) and not _mine(h):
+            return False
+        h = D["rel"](h, 3)
+    return False
 
 
 def set_layer(win, on_top):
-    """on_top=False keeps the window at the bottom of the window stack: it sits on the desktop
-    and every app window covers it. on_top=True floats it above everything.
-    Either way, Win+D ("Show desktop") no longer hides it: when the desktop comes to the front,
-    the window is put just above the desktop instead of at the very bottom."""
+    """on_top=False keeps the window directly above the desktop: every app window covers it, and when
+    Win+D ("Show desktop") brings the desktop to the front, she comes along instead of vanishing.
+    Menus, the taskbar and other pop-ups don't move her (no flicker). on_top=True floats it above everything."""
     try:
         if getattr(win, "_dc_top", None) != bool(on_top):
             win.attributes("-topmost", bool(on_top))
@@ -311,18 +370,19 @@ def set_layer(win, on_top):
         if on_top:
             return
         flags = 0x0001 | 0x0002 | 0x0010 | 0x0200   # NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER
-        desk = desktop_window_in_front()
-        if desk:
-            # put her right above the desktop window; if the window above it is a topmost one (the taskbar),
-            # use HWND_TOP instead so she never becomes topmost herself
-            after = D["prev"](desk, 3)                  # GW_HWNDPREV: the window just above the desktop
-            if after and D["exstyle"](after, -20) & 0x8:     # WS_EX_TOPMOST: use HWND_TOP instead
-                after = None
-            if after == hwnd:
-                return                                  # already right above the desktop
-            D["pos"](hwnd, after or 0, 0, 0, 0, 0, flags)   # 0 = HWND_TOP of the normal windows
-        else:
-            D["pos"](hwnd, 1, 0, 0, 0, 0, flags)        # HWND_BOTTOM: every app window covers her
+        desk = desktop_view()
+        fg = D["fg"]()
+        if fg and fg != desk and _class_of(fg) in ("WorkerW", "Progman") and (not desk or _is_above(fg, desk)):
+            desk = fg                # a desktop window was raised in front of the icon window: stay above that one
+        if not desk:
+            D["pos"](hwnd, 1, 0, 0, 0, 0, flags)    # HWND_BOTTOM (no desktop window found)
+            return
+        if _right_above(hwnd, desk):
+            return                                  # already in place: leave her be (no flicker)
+        after = D["rel"](desk, 3)                   # the window just above the desktop: go right under it
+        if after and D["exstyle"](after, -20) & 0x8:   # it's topmost (the taskbar): use HWND_TOP instead,
+            after = None                            # so she never becomes topmost herself
+        D["pos"](hwnd, after or 0, 0, 0, 0, 0, flags)
     except Exception:
         pass
 
@@ -601,9 +661,11 @@ class Gift:
     def __init__(self, app, x, floor_y):
         self.app = app
         s = app.scale
-        self.w, self.h = 7 * s, 8 * s
+        duck = app.is_duck()
+        grid = S.feather() if duck else S.flower()
+        self.w, self.h = len(grid[0]) * s, len(grid) * s
         self.win, self.cv = make_overlay_window(app.root, self.w, self.h)
-        self.img = to_photo(S.flower(), s)
+        self.img = to_photo(grid, s)
         self.cv.create_image(0, 0, anchor="nw", image=self.img)
         self.win.geometry(f"{self.w}x{self.h}+{int(x)}+{int(floor_y - self.h)}")
         self.cv.bind("<Button-1>", self.picked)
@@ -616,6 +678,27 @@ class Gift:
         for _ in range(3): a.spawn(a.heart)
         a.say("You like it?!", 1.6)
         self.destroy()
+
+    def destroy(self):
+        if not self.gone:
+            self.gone = True
+            try: self.win.destroy()
+            except tk.TclError: pass
+
+
+class Prop:
+    """Something lying on the floor for a moment: a bread crumb or a puddle (duck events)."""
+    def __init__(self, app, grid, cx, floor_y, life_ms=15000):
+        s = app.scale
+        self.w, self.h = len(grid[0]) * s, len(grid) * s
+        self.cx = cx
+        self.win, self.cv = make_overlay_window(app.root, self.w, self.h)
+        self.img = to_photo(grid, s)
+        self.cv.create_image(0, 0, anchor="nw", image=self.img)
+        self.win.geometry(f"{self.w}x{self.h}+{int(cx - self.w / 2)}+{int(floor_y - self.h)}")
+        set_layer(self.win, app.on_top)
+        self.gone = False
+        self.win.after(life_ms, self.destroy)
 
     def destroy(self):
         if not self.gone:
@@ -686,6 +769,7 @@ class Cat:
         self.menu = None
         self.bfly = None
         self.gifts = []
+        self.props = []             # crumbs / puddle for the duck's events
         self.pet = 0.0
         self.pet_ptr = None
         self.puff_t = 0.0
@@ -740,6 +824,9 @@ class Cat:
         self.zimg = to_photo(S.zz(), max(2, s - 1))
         self.sweat = to_photo(S.sweat(), max(2, s - 1))
         self.puffimg = to_photo(S.puff(), max(2, s))
+        self.featherimg = to_photo(S.feather(), max(2, s - 1))
+        self.dropimg = to_photo(S.drop(), max(2, s - 1))
+        self.noteimg = to_photo(S.note(), max(2, s - 1))
         self.sprite = self.cv.create_image(0, self.H, anchor="sw")
         self.last_frame = None
         if self.folder: self.folder.destroy()
@@ -1039,7 +1126,8 @@ class Cat:
 
     def toggle_hidden(self):
         self.hidden = not self.hidden
-        wins = [self.root] + ([self.ball.win] if self.ball else []) + ([self.bfly.win] if self.bfly else [])
+        wins = [self.root] + ([self.ball.win] if self.ball else []) + ([self.bfly.win] if self.bfly else []) \
+            + [p.win for p in self.props if not p.gone]
         for w in wins:
             try:
                 w.withdraw() if self.hidden else w.deiconify()
@@ -1189,7 +1277,7 @@ class Cat:
         if self.folder and self.folder.visible:
             set_layer(self.folder.win, self.on_top)
         extra = ([self.ball.win] if self.ball else []) + ([self.bfly.win] if self.bfly else []) \
-            + [g.win for g in self.gifts if not g.gone]
+            + [g.win for g in self.gifts + self.props if not g.gone]
         for w in extra:
             try:
                 if w.winfo_exists():
@@ -1508,6 +1596,8 @@ class Cat:
 
     # ---------- random events
     EVENTS = ("zoomies", "tailchase", "groom", "stretch", "hop", "butterfly", "think", "gift", "groom", "think")
+    DUCK_EVENTS = ("waddle", "flap", "crumbs", "splash", "sing", "groom", "stretch", "butterfly", "think", "gift",
+                   "crumbs", "flap")
     THOUGHTS = ("Snack time?", "I love you!", "Pet me pls", "Who's a good cat? Me.", "Is it Friday?",
                 "*stares at nothing*", "Mew.", "I'm a cupcake!", "Zoom zoom?", "Did you drink water?",
                 "Stretch your back!", "That file looks messy...", "Purrr...")
@@ -1523,14 +1613,24 @@ class Cat:
             return
         if self.state == "sleep":
             self.afk_sleep = False
-        name = name or random.choice(self.EVENTS)
+        name = name or random.choice(self.DUCK_EVENTS if self.is_duck() else self.EVENTS)
+        if self.is_duck() and name in ("zoomies", "tailchase"):
+            name = "waddle"
         if name == "butterfly" and self.bfly:
             name = "zoomies"
         l, r = self.span_at(self.x + self.W / 2)
-        if name == "zoomies":
+        if name in ("zoomies", "waddle"):
             self.target = r - self.W - 10 if (self.x + self.W / 2) < (l + r) / 2 else l + 10
-            self.say("ZOOMIES!", 1.0)
+            self.say("WADDLE RUSH!" if name == "waddle" else "ZOOMIES!", 1.0)
             self.set_state("zoom")
+        elif name == "flap":
+            self.say("Flap flap flap!", 1.4)
+            self.set_state("flap", 1.8)
+        elif name == "sing":
+            self.say(random.choice(["Quack quack ~", "La la quack ~", "Quaaaack ~"]), 2.4)
+            self.set_state("sing", 2.6)
+        elif name in ("crumbs", "splash"):
+            self.start_duck_floor_event(name, l, r)
         elif name == "tailchase":
             self.set_state("spin", 2.2)
         elif name == "groom":
@@ -1553,6 +1653,28 @@ class Cat:
         elif name == "gift":
             self._gift_dropped = False
             self.set_state("gift", 1.4)
+
+    def start_duck_floor_event(self, name, l, r):
+        """Put bread crumbs (or a puddle) on the floor ahead of her; she walks over to them."""
+        for p in self.props:
+            p.destroy()
+        self.props = []
+        s = self.scale
+        floor_y = self.wb
+        here = self.x + self.W / 2
+        face = self.facing if l + 120 * s / 3 < here + self.facing * 160 * s / 3 < r - 40 else -self.facing
+        if name == "crumbs":
+            for i in range(3):
+                cx = here + face * (45 + i * 38) * s / 3 + random.uniform(-6, 6)
+                cx = min(max(cx, l + 20), r - 20)
+                self.props.append(Prop(self, S.crumb(), cx, floor_y, 20000))
+            self.say("Bread?! For me?", 1.6)
+        else:
+            cx = min(max(here + face * 70 * s / 3, l + 40), r - 40)
+            self.props.append(Prop(self, S.puddle(), cx, floor_y + 1 * s, 9000))
+            self.say("A puddle!!", 1.2)
+        self.event_kind = name
+        self.set_state("goprop", 15)
 
     def update_pet(self, dt):
         """Rub the mouse back and forth over her to pet her."""
@@ -1817,7 +1939,7 @@ class Cat:
         elif self.state == "zoom":
             if self.walk_toward(self.target, dt, mult=3.4):
                 self.set_state("idle", 1.5)
-                self.say("*pant pant*", 1.2)
+                self.say("*quack pant*" if self.is_duck() else "*pant pant*", 1.2)
             frame = f"walk{int(self.anim_t / 0.045) % self.atlas.walk_n}"
             self.puff_t += dt
             if self.puff_t > 0.09:
@@ -1838,6 +1960,72 @@ class Cat:
             frame = "stretch" if self.state_t < 1.4 else "yawn"
             if self.state_t > self.dur:
                 self.set_state("idle", 1.5)
+        elif self.state == "flap":
+            frame = "flap0" if int(self.state_t / 0.09) % 2 == 0 else "flap1"
+            self.puff_t += dt
+            if self.puff_t > 0.3:
+                self.puff_t = 0.0
+                self.spawn(self.featherimg, life=40, vy=0.5, world=True,
+                           at=(self.W // 2 + random.randint(-14, 14) * self.scale // 3, self.H - 18 * self.scale))
+            if self.state_t > self.dur:
+                self.pvx, self.pvy = self.facing * random.uniform(40, 90), -random.uniform(300, 380)
+                self.say("Wheee!", 0.9)
+                self.set_state("hop")
+        elif self.state == "sing":
+            frame = "yawn" if int(self.state_t / 0.28) % 2 == 0 else "sit"
+            self.puff_t += dt
+            if self.puff_t > 0.45:
+                self.puff_t = 0.0
+                self.spawn(self.noteimg, life=34, vy=-0.8,
+                           at=(self.W // 2 + self.facing * 10 * self.scale + random.randint(-6, 6), self.H - 22 * self.scale))
+            if self.state_t > self.dur:
+                self.say("Thank you, thank you!", 1.4)
+                self.set_state("idle", 1.5)
+        elif self.state == "goprop":
+            self.props = [p for p in self.props if not p.gone]
+            if not self.props or self.state_t > self.dur:
+                self.set_state("idle", 1.5)
+                frame = "sit"
+            else:
+                p = self.props[0]
+                if self.event_kind == "crumbs":
+                    face = 1 if p.cx >= self.x + self.W / 2 else -1
+                    mx, _ = self.mouth_local(face)
+                    tx = p.cx - mx
+                else:
+                    tx = p.cx - self.W / 2
+                if self.walk_toward(tx, dt):
+                    if self.event_kind == "crumbs":
+                        self.facing = 1 if p.cx >= self.x + self.W / 2 else -1
+                    self.set_state("eat" if self.event_kind == "crumbs" else "splash",
+                                   0.9 if self.event_kind == "crumbs" else 2.6)
+                    if self.event_kind == "splash":
+                        self.say("Splish splash!", 1.6)
+                frame = self.walk_frame()
+        elif self.state == "eat":
+            frame = "peck0" if int(self.state_t / 0.15) % 2 == 0 else "peck1"
+            if self.state_t > self.dur:
+                if self.props:
+                    self.props.pop(0).destroy()
+                self.props = [p for p in self.props if not p.gone]
+                if self.props:
+                    self.say(random.choice(["nom", "nom nom", "*peck*"]), 0.6)
+                    self.set_state("goprop", 15)
+                else:
+                    self.spawn(self.heart)
+                    self.say("Yum! More bread?", 1.6)
+                    self.set_state("idle", 2)
+        elif self.state == "splash":
+            frame = ("flap0" if int(self.state_t / 0.12) % 2 == 0 else "flap1") if self.state_t < 1.6 else "blink"
+            self.puff_t += dt
+            if self.puff_t > 0.1 and self.state_t < 1.8:
+                self.puff_t = 0.0
+                for side in (-1, 1):
+                    self.spawn(self.dropimg, life=12, vy=-1.4, world=True,
+                               at=(self.W // 2 + side * random.randint(8, 18) * self.scale // 3, self.H - 3 * self.scale))
+            if self.state_t > self.dur:
+                self.say("Ahh, so fresh!", 1.4)
+                self.set_state("idle", 2)
         elif self.state == "purr":
             frame = "blink"
             if self.state_t > self.dur:
@@ -1848,7 +2036,7 @@ class Cat:
                 self._gift_dropped = True
                 mx, _ = self.mouth_local()
                 self.gifts.append(Gift(self, self.x + mx - 3 * self.scale, self.y + self.H - (self.atlas.fh - self.atlas.oy) * self.scale))
-                self.say("For you!", 1.6)
+                self.say("A feather for you!" if self.is_duck() else "For you!", 1.6)
             if self.state_t > self.dur:
                 self.set_state("idle", 2)
         elif self.state == "chase":
@@ -1958,7 +2146,7 @@ class Cat:
 
         # adaptive frame rate: smooth when moving, almost free when sitting or asleep
         moving = (self.job or ball or self.bfly or self.effects or (self.hunt and self.state != "watch") or self.folder.fx_items
-                  or self.state in ("zoom", "spin", "hop", "chase", "groom", "purr")
+                  or self.state in ("zoom", "spin", "hop", "chase", "groom", "purr", "flap", "sing", "goprop", "eat", "splash")
                   or self.state in ("fall", "drag", "walk", "pounce", "swat", "stalk", "crouch", "play"))
         delay = 33 if moving else (250 if self.state == "sleep" else 66 if self.state == "watch" else 100)
         self.root.after(delay, self.loop)

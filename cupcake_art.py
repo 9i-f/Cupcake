@@ -703,6 +703,47 @@ def d_pick(g, t, hat, carry):
         paper(g, MOUTH[0] - 1, -7, DOC_COLORS.get(carry, "#adb5bd"))
 
 
+def d_flap(g, t, hat):
+    """Standing, flapping both wings: t=0 wings up, t=0.5 wings down."""
+    up = t < 0.25
+    d_tail(g, -8, -9, 1.5 if up else -0.5)
+    d_foot(g, -4, 0, True)
+    if up:
+        d_wing_up(g, [(-4, -9), (-11, -20), (-6, -21), (0, -10)])
+    else:
+        d_wing_up(g, [(-4, -8), (-13, -6), (-11, -3), (-2, -6)])
+    d_body(g, -1, -7.5, 8.5, 6)
+    d_foot(g, 1, 0, False)
+    if up:
+        d_wing_up(g, [(-1, -10), (3, -23), (7, -21), (3, -9)])
+    else:
+        d_wing_up(g, [(0, -8), (6, -4), (3, -2), (-2, -5)])
+    d_neck(g, (4, -11), (6, -14))
+    d_head(g, 7, -16.5 + (0.5 if up else 0), hat=hat, yawn=up)
+    bowtie(g, 5.5, -10.5)
+
+
+def d_peck(g, t, hat):
+    """Leaning forward with the beak on the ground: t=0 down, t=0.5 halfway up."""
+    down = t < 0.25
+    d_tail(g, -10, -11, 1)
+    d_foot(g, -5, 0, True)
+    d_body(g, -2, -7.5, 8.5, 5.4)
+    d_wing(g, -3.5, -8, 5.4, 3.2)
+    d_foot(g, 0, 0, False)
+    hy = -5.2 if down else -8.5
+    d_neck(g, (4, -9), (8, hy - 1), 2.4)
+    d_head(g, 9.5, hy, eyes="closed" if down else "open", hat=hat)
+
+
+def flap(g, t, hat):        # the cat has no wings: she just sits
+    sit(g, t, hat)
+
+
+def peck(g, t, hat):        # the cat crouches instead
+    crouch(g, t, hat)
+
+
 # ---------------------------------------------------------------- frame table
 def _specs():
     sp = {}
@@ -725,6 +766,10 @@ def _specs():
         sp[f"groom1{hs}"] = (sit, 0.0, hat, {"groom": True, "flick": 1})
         sp[f"yawn{hs}"] = (sit, 0.0, hat, {"yawn": True})
         sp[f"stretch{hs}"] = (stretch, 0.0, hat, None)
+        sp[f"flap0{hs}"] = (flap, 0.0, hat, None)
+        sp[f"flap1{hs}"] = (flap, 0.5, hat, None)
+        sp[f"peck0{hs}"] = (peck, 0.0, hat, None)
+        sp[f"peck1{hs}"] = (peck, 0.5, hat, None)
     sp["pick"] = (pick, 0.0, True, "")
     for cat in DOC_COLORS:
         for i in range(WALK_N):
@@ -735,7 +780,7 @@ def _specs():
 
 SPECS = _specs()
 DUCK = {walk: d_walk, sit: d_sit, sleep: d_sleep, crouch: d_crouch, pounce: d_pounce,
-        stretch: d_stretch, hang: d_hang, pick: d_pick}
+        stretch: d_stretch, hang: d_hang, pick: d_pick, flap: d_flap, peck: d_peck}
 NAMES = set(SPECS)
 
 

@@ -223,6 +223,59 @@ def flower():
     ], {"K": "#8a3a5a", "p": "#ff9db8", "y": "#ffd34a", "g": "#4caf50"})
 
 
+def feather():
+    """A small falling feather (the duck's gift and flap effect)."""
+    return _from_rows([
+        ".....KK",
+        "....KWK",
+        "...KWsK",
+        "..KWsK.",
+        ".KWsK..",
+        ".KsK...",
+        "q.K....",
+    ], {"K": "#b89a5a", "W": "#fffdf2", "s": "#ecd9a4", "q": "#9a7a3a"})
+
+
+def crumb():
+    """A bread crumb for the duck to peck."""
+    return _from_rows([
+        ".KKK.",
+        "KbBbK",
+        "KbbbK",
+        ".KKK.",
+    ], {"K": "#8a5a2a", "b": "#e6b56a", "B": "#f6dca0"})
+
+
+def puddle():
+    """A little rain puddle (18 x 4)."""
+    return _from_rows([
+        "....KKKKKKKKKK....",
+        "..KKbbWWbbbbbbKK..",
+        "KKbbbbbbbbWWbbbbKK",
+        "..KKKKKKKKKKKKKK..",
+    ], {"K": "#4f86c6", "b": "#8cc4ff", "W": "#e2f2ff"})
+
+
+def drop():
+    return _from_rows([
+        ".b.",
+        "bWb",
+        ".b.",
+    ], {"b": "#6fb6ff", "W": "#e2f2ff"})
+
+
+def note():
+    """A music note for the quack song."""
+    return _from_rows([
+        "..KKK",
+        "..K.K",
+        "..K.K",
+        "KKK.K",
+        "KKKKK",
+        "KK...",
+    ], {"K": "#7a4ad0"})
+
+
 # ---------------------------------------------------------------- 12x12 menu icons
 _ICON_PAL = {"K": "#5a3a33", "p": "#ff6f9e", "P": "#ffb7c9", "y": "#ffc93c", "b": "#5b8def", "B": "#a9c8ff",
              "g": "#3fb37f", "w": "#ffffff", "c": "#f0b46f", "r": "#e85a5a", "s": "#9aa3b2"}
