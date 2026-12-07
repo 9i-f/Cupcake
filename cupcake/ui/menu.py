@@ -4,7 +4,7 @@ import sys
 import tkinter as tk
 import tkinter.font as tkfont
 
-import sprites as S
+from cupcake.art import sprites as S
 
 IS_WIN = sys.platform == "win32"
 KEY = "#ff00fe"

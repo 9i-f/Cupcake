@@ -13,4 +13,4 @@ The installer and `Cupcake.exe` also contain the following components, each unde
 
 Python's bundled libraries (such as OpenSSL, libffi, zlib and others in its standard distribution) are covered by the licenses listed in [Python's license page](https://docs.python.org/3/license.html#licenses-and-acknowledgements-for-incorporated-software).
 
-Cupcake uses no images, sounds or fonts from other projects: she, her effects and her icons are drawn in code in `cupcake_art.py` and `sprites.py`.
+Cupcake uses no images, sounds or fonts from other projects: she, her effects and her icons are drawn in code in `cupcake/art/pets.py` and `cupcake/art/sprites.py`.

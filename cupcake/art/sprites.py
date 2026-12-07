@@ -1,9 +1,8 @@
 """Small pixel-art effects for Cupcake (hearts, Zz, sparkles, check, folder, yarn, sweat). Pure Python.
-Cupcake herself is drawn in cupcake_art.py.
+Cupcake herself is drawn in cupcake/art/pets.py.
 
 Each sprite is a 2D list (rows) of colour strings like "#rrggbb", or None for transparent.
 """
-import math
 
 GW, GH = 40, 24  # cat frame grid
 

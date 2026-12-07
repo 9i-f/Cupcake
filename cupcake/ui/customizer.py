@@ -3,7 +3,7 @@ import random
 import tkinter as tk
 import tkinter.font as tkfont
 
-import cupcake_art as ART
+from cupcake.art import pets as ART
 
 BG, PANEL, CARD, TEXT, SUB, ACCENT, LINE, SEP = ("#fff7f1", "#ffe1eb", "#ffffff", "#4a2a24", "#9a7468",
                                                  "#ff6f9e", "#5a3a33", "#f0dccf")

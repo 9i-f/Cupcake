@@ -143,8 +143,26 @@ Remove **Cupcake** from **Settings > Apps > Startup**, or run the installer agai
 Cupcake is a single Python app (tkinter and ctypes, standard library only), packaged with PyInstaller and installed with Inno Setup.
 
 ```bat
-pythonw cupcake.py          :: run from source
+pythonw main.py             :: run from source (or double-click run.bat)
 build_installer.bat         :: dist\Cupcake\Cupcake.exe and dist\Cupcake-setup.exe
+```
+
+**Project layout**
+
+```
+main.py                 starts Cupcake (also what PyInstaller builds)
+cupcake/
+  app.py                one Cupcake at a time, then run
+  cat.py                the pet: window, drawing, input, movement, main loop
+  config.py             constants, settings file, data folders
+  version.py            the version number (set from the git tag when releasing)
+  features/             one file per thing she does, each a mixin that Cat inherits:
+                        cleaning, clipboard, events, menu_items, mood, play, screens, updates
+  art/                  pets.py (the cat and the duck, drawn in code), sprites.py (effects and menu icons)
+  ui/                   menu card, Customize window, tray icon, props (yarn, butterfly, gifts), drawing helpers
+  system/               file sorting, monitors, window layering, desktop icons, PC stats, the updater
+installer/              Inno Setup script and wizard art
+docs/                   Arabic README, screenshots and the demo video
 ```
 
 `build_installer.bat` needs Python 3.9+ and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).

@@ -6,12 +6,11 @@ dispatching the message and calling it again from inside would lock up and kill 
 queued here and the app picks them up with poll(). Also writes Cupcake's .ico (used for the tray and the exe).
 """
 import ctypes
-import os
 from collections import deque
 import struct
 import sys
 
-import cupcake_art as ART
+from cupcake.art import pets as ART
 
 IS_WIN = sys.platform == "win32"
 
