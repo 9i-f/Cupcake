@@ -9,10 +9,10 @@
   <img src="https://img.shields.io/badge/Made%20with%20%E2%9D%A4%EF%B8%8F%20by-Discord%3A%209i.f-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Made with love by Discord: 9i.f">
 </p>
 
-<h3 align="center">A little pixel cat who lives on your Windows desktop. Free.</h3>
+<h3 align="center">A little pixel pet who lives on your Windows desktop. Free.</h3>
 
 <p align="center">
-  She roams across your screens, naps, chases butterflies and hunts your cursor, and when your desktop gets messy she puts on a hard hat and carries your files into folders in her mouth.<br>
+  Pick a cat, duck, dog, bunny, hamster, penguin, slime or monkey. She roams across your screens, naps, chases butterflies and hunts your cursor, and when your desktop gets messy she puts on a hard hat and carries your files into folders.<br>
   Free, open source, private, and so light you'll forget she's running.
 </p>
 
@@ -32,32 +32,46 @@
   <a href="docs/media/demo.mp4">Watch the demo video (MP4)</a>
 </p>
 
-## New in 1.0
+<p align="center">
+  <img src="docs/media/pets.gif" alt="All eight pets walking" width="720">
+</p>
 
-- Cupcake moves in: roaming, naps, zoomies, grooming and a butterfly to chase
-- She tidies your desktop by carrying the real file icons into folders
-- A cute right-click menu, a tray icon, and screens you can switch on and off
-- Make her yours: fur, patches, eyes, collar, a hat or other accessory, and her name
+## New in 1.4
+
+- **Seven new pets.** Cupcake can now be a **Dog**, **Bunny**, **Hamster**, **Penguin**, **Slime** or **Monkey** as well as a **Cat** or **Duck**. Every pet cleans your desktop, and each has her own colours, her own lines and her own events.
+- **Accessories for every pet.** Besides the shared bow, party hat, crown, beanie, flower and glasses, each pet has three of her own: 30 outfits in all.
+- **A new Customize window.** A bigger live preview (watch her walk, do tricks or take a nap), pet cards with names, and **Colours** and **Accessories** tabs where every accessory shows your pet wearing it.
+- **Tidier source.** The code now lives in a `cupcake/` package, one file per feature.
 
 ## Why Cupcake
 
-- **A real little roommate.** She walks along your taskbar, naps when you step away, wakes up when you come back, grooms, stretches, gets the zoomies, chases her tail, and leaves you a flower now and then. Rub the mouse over her and she purrs.
+- **A real little roommate.** She walks along your taskbar, naps when you step away, wakes up when you come back, grooms, stretches, gets the zoomies, chases her tail, and leaves you a little gift now and then. Rub the mouse over her and she purrs.
+- **Eight pets to choose from.** A cat, a duck, a dog who digs up bones, a bunny who does happy binkies, a hamster who rolls around in a ball, a penguin who belly-slides, a slime who splits in two, and a monkey who does cartwheels.
 - **She actually helps.** **Clean my desktop** sends her to each file's real icon. She grabs it in her mouth and drops it into the right folder: Images, Documents, Videos, Music, Archives, Code, Installers or Others. **Sort my Downloads** does the same for your Downloads folder, and **Undo** puts everything back.
 - **Playtime.** Throw her a ball of yarn, or switch on **Hunt my cursor** and she'll stalk your mouse, crouch, wiggle and pounce.
 - **All your screens.** She roams across screen 1 and screen 2 (or more), and you choose which screens she's allowed on.
-- **Make her yours.** Pick her fur (cream, ginger, snow, smoky, midnight, chocolate, strawberry, mint), her patches, eye colour and collar, give her a bow, party hat, crown, beanie, flower or glasses, and rename her. A live preview shows her walking in her new look.
+- **Make her yours.** Choose her pet, colours, eyes and collar, dress her in one of 30 accessories (headphones, a Santa hat, a wizard hat, a fez...), and rename her. A live preview shows her in her new look.
 - **Light and private.** She runs at full speed only while moving and almost nothing while sitting or asleep. No account, no telemetry, and the only thing she ever does online is check GitHub for updates.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/poses.png" alt="Cupcake's poses"><p align="center"><sub>Cupcake, drawn entirely in code</sub></p></td>
-    <td width="50%"><img src="docs/media/menu.png" alt="The menu"><p align="center"><sub>Her menu, with live CPU, RAM and battery</sub></p></td>
+    <td colspan="2"><img src="docs/media/pets.png" alt="All eight pets"><p align="center"><sub>All eight pets, drawn entirely in code</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/media/looks.png" alt="Different looks"><p align="center"><sub>A few of her looks</sub></p></td>
-    <td width="50%"><img src="docs/media/customize.png" alt="Customize window"><p align="center"><sub>The Customize window, with a live preview</sub></p></td>
+    <td width="50%"><img src="docs/media/customize.png" alt="Customize window, Colours tab"><p align="center"><sub>The Customize window, with a live preview</sub></p></td>
+    <td width="50%"><img src="docs/media/customize-accessories.png" alt="Customize window, Accessories tab"><p align="center"><sub>Every accessory shows your pet wearing it</sub></p></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/pet-events.png" alt="The new pets' events"><p align="center"><sub>Each pet has her own events</sub></p></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/accessories.png" alt="Every pet in all of her accessories"><p align="center"><sub>30 outfits: the shared ones, then three of each pet's own</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/poses.png" alt="Cupcake's poses"><p align="center"><sub>The cat's poses</sub></p></td>
+    <td width="50%"><img src="docs/media/menu.png" alt="The menu"><p align="center"><sub>Her menu, with live CPU, RAM and battery</sub></p></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/media/installer.png" alt="The installer"><p align="center"><sub>The installer</sub></p></td>
@@ -82,7 +96,7 @@ Uninstalling keeps your settings and undo history in `%APPDATA%\DesktopCat`.
 <summary>Everything Cupcake does</summary>
 
 - **Roaming:** walks, sits, blinks, naps and wakes along the taskbar of every screen you allow. She walks between screens that touch and hops over to ones that don't.
-- **Random events:** zoomies with dust puffs, chasing her tail until she's dizzy, grooming, stretching and yawning, little hops, a butterfly to stalk and pounce at, thought bubbles that change with the time of day, and the occasional flower left for you. Switch them off with **Random events**, or trigger one with **Surprise me!**.
+- **Random events:** zoomies with dust puffs, chasing her tail until she's dizzy, grooming, stretching and yawning, little hops, a butterfly to stalk and pounce at, thought bubbles that change with the time of day, and the occasional gift left for you (a flower, a feather, a bone, a clover, a seed, a pebble, a gem or a banana, depending on the pet). Each pet also has events of her own, listed below. Switch them off with **Random events**, or trigger one with **Surprise me!**.
 - **Petting:** rub the mouse back and forth over her and she purrs.
 - **Drag and drop:** pick her up by the scruff and drop her anywhere.
 - **Clean my desktop:** a summary first, and nothing moves until you say yes. Then she walks to each file's real desktop icon, carries it to its folder and drops it in, with a check mark and sparkles. Shortcuts, folders and hidden files are left alone, and names never overwrite (`name (2).ext`).
@@ -100,8 +114,20 @@ Uninstalling keeps your settings and undo history in `%APPDATA%\DesktopCat`.
   - **Penguin:** belly-slides, catches fish, flaps (she can't fly, but she tries), watches the snow fall and gives you her best pebble. 6 back colours, 3 tummies, 4 beaks and a scarf.
   - **Slime:** bounces, wobbles, splits in two and slurps herself back together, and finds gems inside herself. 8 goo colours and 3 shines.
   - **Monkey:** does cartwheels, cheers "ooh ooh aah aah", drums on her chest, scratches her head and peels bananas. 7 fur colours, 4 face colours and a collar.
-- **Accessories:** every pet can wear a bow, party hat, crown, beanie, flower or glasses, plus three of her own: headphones for the cat, a sailor hat for the duck, a bandana for the dog, a flower crown for the bunny, a top hat for the hamster, a Santa hat for the penguin, a wizard hat for the slime, a fez for the monkey, and more.
-- **Customize:** for the cat, 8 fur colours, 7 patch colours (or none), 6 eye colours and 7 collars (or none). Every pet gets 6 eye colours, 10 accessories and her name. It all applies to her tray icon too, and **Surprise me** picks a random pet and look.
+- **Accessories:** every pet can wear a bow, party hat, crown, beanie, flower or glasses, plus three of her own:
+
+  | Pet | Her own accessories |
+  |---|---|
+  | Cat | Headphones, Fish clip, Sleep mask |
+  | Duck | Sailor hat, Lily pad, Rain hat |
+  | Dog | Bandana, Cap, Sunglasses |
+  | Bunny | Flower crown, Carrot clip, Ear bow |
+  | Hamster | Top hat, Nightcap, Sunflower |
+  | Penguin | Earmuffs, Top hat, Santa hat |
+  | Slime | Leaf sprout, Wizard hat, Halo |
+  | Monkey | Fez, Banana clip, Headband |
+
+- **Customize:** for the cat, 8 fur colours, 7 patch colours (or none), 6 eye colours and 7 collars (or none). Every pet gets 6 eye colours, 10 accessories and her name. The preview can show her walking, doing tricks or napping, it all applies to her tray icon too, and **Surprise me** picks a random pet and look.
 - **Look and place:** three sizes, desktop-only (app windows cover her) or **Always on top**, and **Hide Cupcake** from the tray.
 - **Updates:** checks GitHub daily, then one click downloads, verifies and installs the new version.
 - **Light:** 30 fps while moving, 10 while sitting, 4 asleep, almost nothing while hidden.
@@ -134,6 +160,10 @@ Some antivirus programs wrongly flag apps built with PyInstaller. The full sourc
 **She carries paper files instead of my real icons.**
 
 Windows won't let icons move while **Auto arrange icons** is on. Right-click the desktop, open **View**, switch it off, and run **Clean my desktop** again.
+
+**How do I change her into another pet?**
+
+Right-click her, choose **Customize**, pick a pet card, and click **Save**. Each pet remembers her own colours (eye colour and collar are shared), so you can switch back any time.
 
 **How do I make her stay on one screen?**
 
@@ -171,7 +201,7 @@ cupcake/
   ui/                   menu card, Customize window, tray icon, props (yarn, butterfly, gifts), drawing helpers
   system/               file sorting, monitors, window layering, desktop icons, PC stats, the updater
 installer/              Inno Setup script and wizard art
-docs/                   Arabic README, screenshots and the demo video
+docs/                   Arabic README, screenshots, the pets and the demo video
 ```
 
 `build_installer.bat` needs Python 3.9+ and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
@@ -188,4 +218,4 @@ Cupcake was built through a conversation with [Claude](https://claude.ai), an AI
 
 Cupcake is free software under the [GNU General Public License v2.0 or later](LICENSE). Every release includes its complete source code. Third-party components and their licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-<sub>Cupcake is a cream-and-caramel cat. She is not a real cupcake. Please do not eat her.</sub>
+<sub>Cupcake is a cream-and-caramel cat (or a duck, a dog, a bunny, a hamster, a penguin, a slime or a monkey). She is not a real cupcake. Please do not eat her.</sub>
