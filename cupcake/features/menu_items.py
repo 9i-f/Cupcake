@@ -34,11 +34,30 @@ class MenuMixin:
     def face_image(self):
         if not hasattr(self, "_face"):
             k = max(1.0, self.root.winfo_fpixels("1i") / 96.0)
-            g = TRAY._face(22)
+            with ART.styled(self.style):        # her own face (her friend looks different)
+                g = TRAY._face(22)
             self._face = to_photo([[c or "#ffe1eb" for c in row] for row in g], max(2, round(2 * k)))
         return self._face
 
+    def friend_menu_items(self):
+        """The right-click menu on her friend."""
+        host = self.host
+        header = {"title": self.name, "subtitle": f"is visiting {host.name}", "img": self.face_image(), "bars": []}
+        nap = self.wake if self.state == "sleep" else (lambda: self.set_state("sleep", 120))
+        items = [
+            {"type": "item", "icon": "heart", "label": f"Play with {host.name}", "action": self.play_together},
+            {"type": "item", "icon": "dice", "label": "Surprise me!", "action": self.random_event},
+            {"type": "sub", "icon": "games", "label": "Games", "items": self.game_menu_items},
+            {"type": "item", "icon": "moon", "label": "Wake up" if self.state == "sleep" else "Take a nap", "action": nap},
+            {"type": "sep"},
+            {"type": "item", "icon": "palette", "label": f"Customize {self.name}...", "action": self.open_customizer},
+            {"type": "item", "icon": "power", "label": f"Send {self.name} home", "action": self.send_friend_home},
+        ]
+        return items, header
+
     def menu_items(self):
+        if self.host is not None:
+            return self.friend_menu_items()
         busy = bool(self.job)
         st = self.stats
         bars = []
@@ -85,11 +104,17 @@ class MenuMixin:
             {"type": "sep"},
             {"type": "sub", "icon": "clip", "label": "Clipboard history", "items": clip_items},
             {"type": "item", "icon": "dice", "label": "Surprise me!", "action": self.random_event, "disabled": busy},
-            {"type": "item", "icon": "yarn", "label": "Put the yarn away" if self.ball else "Play with yarn", "action": self.toggle_yarn, "disabled": busy},
+            {"type": "sub", "icon": "games", "label": "Games", "items": self.game_menu_items},
             {"type": "toggle", "icon": "target", "label": "Hunt my cursor", "value": self.hunt, "action": self.toggle_hunt},
             {"type": "toggle", "icon": "spark", "label": "Random events", "value": self.cfg.get("events", True), "action": self.toggle_events},
             {"type": "item", "icon": "moon", "label": "Wake up" if self.state == "sleep" else "Take a nap", "action": nap, "disabled": busy},
             {"type": "sep"},
+            *([{"type": "sub", "icon": "heart", "label": f"Friend: {self.friend.name}", "items": lambda: [
+                {"type": "item", "icon": "heart", "label": "Play together", "action": self.play_together},
+                {"type": "item", "icon": "palette", "label": f"Customize {self.friend.name}...", "action": self.friend.open_customizer},
+                {"type": "item", "icon": "power", "label": f"Send {self.friend.name} home", "action": self.send_friend_home}]}]
+              if self.friend else
+              [{"type": "item", "icon": "heart", "label": "Invite a friend...", "action": self.invite_friend}]),
             {"type": "item", "icon": "palette", "label": f"Customize {self.name}...", "action": self.open_customizer},
             {"type": "sub", "icon": "screen", "label": "Screens", "items": screen_items},
             {"type": "sub", "icon": "size", "label": "Size", "items": size_items},
@@ -119,7 +144,22 @@ class MenuMixin:
 
     def apply_style(self, style, name):
         """Give her a new look and/or name (from the Customize window)."""
+        if self.host is not None:           # her friend: her own look, saved with Cupcake's settings
+            self.style, self.name = dict(style), name
+            self.atlas.style = self.style
+            self.cache.clear()
+            self.fx.clear()
+            self.last_frame = None
+            if hasattr(self, "_face"):
+                del self._face
+            self.cfg["friend"] = {"style": dict(style), "name": name}
+            save_cfg(self.cfg)
+            for _ in range(3):
+                self.spawn(self.heart)
+            self.say(f"I'm {name}! Do you like it?", 2.2)
+            return
         self.style, self.name = style, name
+        self.atlas.style = style
         self.cfg["style"], self.cfg["name"] = style, name
         save_cfg(self.cfg)
         ART.set_style(style)
@@ -161,19 +201,25 @@ class MenuMixin:
             self.say("I'm back!", 1.3)
         if self.tray:
             self.tray.set_tip(f"{self.name} (hidden)" if self.hidden else self.name)
+        if self.friend is not None:         # her friend hides and comes back with her
+            self.friend.set_hidden(self.hidden)
 
     def toggle_on_top(self):
         self.on_top = not self.on_top
         self.cfg["on_top"] = self.on_top; save_cfg(self.cfg)
         self.apply_layer()
         self.say("On top of everything" if self.on_top else "Desktop only", 1.5)
+        if self.friend is not None:
+            self.friend.on_top = self.on_top
+            self.friend.apply_layer()
 
     def apply_layer(self):
         set_layer(self.root, self.on_top)
         if self.folder and self.folder.visible:
             set_layer(self.folder.win, self.on_top)
         extra = ([self.ball.win] if self.ball else []) + ([self.bfly.win] if self.bfly else []) \
-            + [g.win for g in self.gifts + self.props if not g.gone]
+            + [g.win for g in self.gifts + self.props if not g.gone] \
+            + ([th.win for th in self.game.things if not getattr(th, "gone", False)] if self.game else [])
         for w in extra:
             try:
                 if w.winfo_exists():
@@ -184,12 +230,17 @@ class MenuMixin:
     def set_scale(self, s):
         if s == self.scale or self.job:
             return
+        if self.host is None:
+            self.stop_game(quiet=True)
         self.scale = s
         self.cfg["scale"] = s; save_cfg(self.cfg)
         self.effects.clear(); self.bubble_items = None
         had_ball = self.ball is not None
-        self.put_yarn_away()
+        if self.host is None:
+            self.put_yarn_away()
         self.build_window()
         self.last_geo = None
-        if had_ball: self.toggle_yarn()
         self.y = self.floor
+        if self.friend is not None:         # her friend grows or shrinks with her
+            self.friend.set_scale(s)
+        if had_ball: self.toggle_yarn()

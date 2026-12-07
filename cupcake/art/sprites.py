@@ -279,6 +279,16 @@ def note():
 _ICON_PAL = {"K": "#5a3a33", "p": "#ff6f9e", "P": "#ffb7c9", "y": "#ffc93c", "b": "#5b8def", "B": "#a9c8ff",
              "g": "#3fb37f", "w": "#ffffff", "c": "#f0b46f", "r": "#e85a5a", "s": "#9aa3b2"}
 _ICONS = {
+    "games": ["............", "............", "..KKKKKKKK..", ".KppppppppK.", "KppwppppyppK", "KpwwwppyppyK",
+              "KppwppppyppK", "KppppppppppK", ".KppKKKKppK.", "..KK....KK..", "............", "............"],
+    "football": ["....KKKK....", "..KKwwwwKK..", ".KwwwKKwwwK.", ".KwwKKKKwwK.", "KwwwKKKKwwwK", "KKwwwKKwwwKK",
+                 "KKKwwwwwwKKK", "KwwwwwwwwwwK", ".KwwKwwKwwK.", ".KwKKwwKKwK.", "..KKwwwwKK..", "....KKKK...."],
+    "tennis": ["....KKKK....", "..KKyyyyKK..", ".KwwyyyyyyK.", ".KyywyyyyyK.", "KyyyywyyyyyK", "KyyyyywyyyyK",
+               "KyyyyyywyyyK", "KyyyyyyywyyK", ".KyyyyyyywK.", ".KyyyyyyyyK.", "..KKyyyywKK.", "....KKKK...."],
+    "bubble": ["....KKKK....", "..KK....KK..", ".K..ww....K.", ".K.ww.....K.", "K.ww.......K", "K.w........K",
+               "K..........K", "K.........BK", ".K.......BK.", ".K......BBK.", "..KKBBBBKK..", "....KKKK...."],
+    "treat": ["............", "....KKKK....", "..KKccccKK..", ".KcKccccKcK.", ".KccccKcccK.", "KccKccccccK.",
+              "KcccccKcccK.", ".KccKcccccK.", ".KcccccKcK..", "..KKccccKK..", "....KKKK....", "............"],
     "broom": ["......KK....", ".....KcK....", "....KcK.....", "...KcK......", "..KyyK......", ".KyyyyK.....",
               "KyKyKyK.....", "KyKyKyK.....", ".K.K.K......", "............", "............", "............"],
     "download": ["....KbbK....", "....KbbK....", "....KbbK....", "..KKKbbKKK..", "...KbbbbK...", "....KbbK....",
@@ -478,3 +488,126 @@ GIFTS = {"Cat": "flower", "Duck": "feather", "Dog": "bone", "Bunny": "clover", "
 
 def gift(pet):
     return globals()[GIFTS.get(pet, "flower")]()
+
+
+# ---------------------------------------------------------------- each pet's favourite toy (11x11, two roll frames)
+def _ball(base, line, light, phase, seam="curve"):
+    g = blank(11, 11)
+    ellipse(g, 5.5, 5.5, 5.2, 5.2, base)
+    if seam == "curve":       # a tennis-ball seam that turns as it rolls
+        for x in range(1, 10):
+            put(g, x, (3 if phase == 0 else 7) + int(abs(x - 5) * 0.5) * (1 if phase == 0 else -1), line)
+    elif seam == "rainbow":   # three coloured bands that swap as it rolls
+        bands = ["#ff6f9e", "#ffd34a", "#62a2ec"]
+        if phase:
+            bands = bands[1:] + bands[:1]
+        for y in range(1, 10):
+            for x in range(1, 10):
+                if g[y][x]:
+                    g[y][x] = bands[min(2, (y - 1) // 3)]
+    elif seam == "dots":
+        for (x, y) in ((3, 4), (7, 6), (5, 8)) if phase == 0 else ((4, 6), (7, 3), (6, 8)):
+            put(g, x, y, line)
+    put(g, 3, 2, light)
+    put(g, 4, 2, light)
+    return outline(g)
+
+
+def toy(pet, phase=0):
+    """Each pet's favourite toy, thrown from 'Play with...' in her menu."""
+    if pet == "Dog":         # a tennis ball (she fetches it)
+        return _ball("#d7f04a", "#ffffff", "#f4ffb0", phase)
+    if pet == "Bunny":       # a fluffy pompom
+        g = _ball("#ffb0c8", "#ff8fb0", "#ffe6ee", phase, "dots")
+        for (x, y) in ((0, 5), (10, 5), (5, 0), (5, 10)):
+            put(g, x, y, "#ffb0c8")
+        return g
+    if pet == "Hamster":     # a little wooden ball
+        return _ball("#d09a5c", "#a8743c", "#f0c890", phase, "dots")
+    if pet == "Penguin":     # a snowball
+        return _ball("#eef4ff", "#c8d6ee", "#ffffff", phase, "dots")
+    if pet == "Slime":       # a rainbow bouncy ball
+        return _ball("#ff6f9e", "#ffffff", "#ffffff", phase, "rainbow")
+    if pet == "Monkey":      # a coconut
+        g = _ball("#7a4a2a", "#4a2a18", "#a87050", phase, "dots")
+        return g
+    if pet == "Duck":        # a rubber duck (it bobs instead of rolling)
+        rows = (["...KKK.....", "..KyyyK....", ".KyyeyyKK..", ".KyyyyyooK.", "..KyyyyKK..", "KKKyyyyyKKK",
+                 "KyyyyyyyyyK", "KyyyyyyyyyK", ".KyyyyyyyK.", "..KKKKKKK..", "..........."])
+        if phase:
+            rows = ["..........."] + rows[:-1]
+        return _from_rows(rows, {"K": "#a8780e", "y": "#ffd23e", "e": "#2a1b1f", "o": "#f08a2c"})
+    return yarn(phase)
+
+
+TOY_NAMES = {"Cat": "yarn", "Duck": "rubber duck", "Dog": "ball", "Bunny": "pompom", "Hamster": "wooden ball",
+             "Penguin": "snowball", "Slime": "bouncy ball", "Monkey": "coconut"}
+
+
+# ---------------------------------------------------------------- games: football, tennis, bubbles
+def soccer_ball(phase=0):
+    g = blank(11, 11)
+    ellipse(g, 5.5, 5.5, 5.2, 5.2, "#ffffff")
+    patches = ((5, 5), (2, 2), (8, 2), (2, 8), (8, 8)) if phase == 0 else ((5, 2), (2, 5), (8, 5), (5, 8))
+    for (x, y) in patches:
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            if g[y + dy][x + dx]:
+                put(g, x + dx, y + dy, "#2a2230")
+    put(g, 3, 2, "#e8e4ee")
+    return outline(g)
+
+
+def goal(side=1):
+    """A football goal on the floor; side=1 opens to the right (it stands at the left edge)."""
+    w, h = 18, 20
+    g = blank(w, h)
+    for y in range(2, h):            # the net, a little diamond mesh
+        for x in range(1, w - 2):
+            if (x + y) % 3 == 0 or (x - y) % 3 == 0:
+                put(g, x, y, "#c8c4d4")
+    for x in range(0, w):            # crossbar
+        put(g, x, 0, "#ffffff"); put(g, x, 1, "#e2dcec")
+    for y in range(0, h):            # back post and front post
+        put(g, 0, y, "#e2dcec")
+        put(g, w - 2, y, "#ffffff"); put(g, w - 1, y, "#e2dcec")
+    g = outline(g)
+    return g if side > 0 else flip(g)
+
+
+def tennis_net():
+    w, h = 5, 16
+    g = blank(w, h)
+    for y in range(2, h):
+        for x in range(1, w - 1):
+            put(g, x, y, "#e2e0ea" if (x + y) % 2 else "#a6a3b2")
+    for x in range(w):
+        put(g, x, 1, "#ffffff")
+    for y in range(1, h):
+        put(g, 0, y, "#55525e"); put(g, w - 1, y, "#55525e")
+    return outline(g)
+
+
+def brick_wall():
+    w, h = 8, 30
+    g = blank(w, h)
+    for y in range(h):
+        for x in range(w):
+            mortar = y % 4 == 3 or (x + (2 if (y // 4) % 2 else 0)) % 4 == 3
+            put(g, x, y, "#e8dccc" if mortar else ("#c8563c" if (x + y) % 5 else "#b0442c"))
+    return outline(g)
+
+
+def soap_bubble(phase=0):
+    g = blank(11, 11)
+    rx, ry = (5.0, 5.0) if phase == 0 else (5.3, 4.7)
+    for y in range(11):
+        for x in range(11):
+            d = ((x + 0.5 - 5.5) / rx) ** 2 + ((y + 0.5 - 5.5) / ry) ** 2
+            if 0.62 <= d <= 1.0:
+                put(g, x, y, "#9ad8ff" if x + y > 10 else "#e0b8ff")
+    put(g, 3, 3, "#ffffff"); put(g, 4, 3, "#ffffff"); put(g, 3, 4, "#ffffff"); put(g, 7, 8, "#ffffff")
+    return g
+
+
+GAME_FOOD = {"Cat": "fish", "Duck": "crumb", "Dog": "kibble", "Bunny": "carrot", "Hamster": "seed",
+             "Penguin": "fish", "Slime": "gem", "Monkey": "banana"}

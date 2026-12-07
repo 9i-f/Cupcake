@@ -116,8 +116,10 @@ class EventsMixin:
     def fximg(self, name):
         """A small effect image (feather, drop, snowflake...) at the effect scale, made on first use."""
         if name not in self.fx:
+            from cupcake.art import pets as ART
             from cupcake.ui.gfx import to_photo
-            self.fx[name] = to_photo(getattr(S, name)(), max(2, self.scale - 1))
+            with ART.styled(self.style):          # in her own colours (a slime's drops)
+                self.fx[name] = to_photo(getattr(S, name)(), max(2, self.scale - 1))
         return self.fx[name]
 
     def random_event(self, name=None):
@@ -217,10 +219,13 @@ class EventsMixin:
         face = self.facing if l + 120 * s / 3 < here + self.facing * 160 * s / 3 < r - 40 else -self.facing
         if name == "food":
             sprite, n, start, _, _ = TALK[self.pet_kind()]["food"]
+            from cupcake.art import pets as ART
             for i in range(n):
                 cx = here + face * (45 + i * 38 + (20 if n == 1 else 0)) * s / 3 + (random.uniform(-6, 6) if n > 1 else 0)
                 cx = min(max(cx, l + 20), r - 20)
-                self.props.append(Prop(self, getattr(S, sprite)(), cx, floor_y, 20000))
+                with ART.styled(self.style):      # a mini slime in her own colour
+                    grid = getattr(S, sprite)()
+                self.props.append(Prop(self, grid, cx, floor_y, 20000))
             self.say(start, 1.6)
         else:
             cx = min(max(here + face * 70 * s / 3, l + 40), r - 40)

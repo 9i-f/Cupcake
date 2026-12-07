@@ -102,14 +102,18 @@ class FolderWin:
 # ------------------------------------------------------------------ yarn ball
 
 class Yarn:
+    """Her favourite toy (yarn for the cat, a ball for the dog...): throw it with the mouse and she chases it."""
     G = 1700.0
 
-    def __init__(self, app, x, y):
+    def __init__(self, app, x, y, grids=None, on_right=None):
         self.app = app
         s = app.scale
         self.size = 11 * s
         self.win, self.cv = make_overlay_window(app.root, self.size, self.size)
-        self.imgs = [to_photo(S.yarn(0), s), to_photo(S.yarn(1), s)]
+        pet = app.pet_kind()
+        grids = grids or (S.toy(pet, 0), S.toy(pet, 1))      # a game passes its own ball (a football)
+        self.imgs = [to_photo(g, s) for g in grids]
+        self.carried_by = None      # a dog fetching it carries it in her mouth
         self.item = self.cv.create_image(0, 0, anchor="nw", image=self.imgs[0])
         self.x, self.y = float(x), float(y)
         self.vx, self.vy = 0.0, 0.0
@@ -120,7 +124,7 @@ class Yarn:
         self.cv.bind("<ButtonPress-1>", self.on_press)
         self.cv.bind("<B1-Motion>", self.on_motion)
         self.cv.bind("<ButtonRelease-1>", self.on_release)
-        self.cv.bind("<Button-3>", lambda e: app.put_yarn_away())
+        self.cv.bind("<Button-3>", lambda e: (on_right or app.put_yarn_away)())
         set_layer(self.win, app.on_top)
         self.geo = None
         self.place()
@@ -137,6 +141,7 @@ class Yarn:
         return self.y >= self.floor - 1 and abs(self.vx) < 40 and abs(self.vy) < 40
 
     def on_press(self, e):
+        self.carried_by = None
         self.held = (e.x_root - self.x, e.y_root - self.y)
         self.trail = [(time.time(), e.x_root, e.y_root)]
 
@@ -163,6 +168,13 @@ class Yarn:
 
     def step(self, dt):
         if self.held:
+            return
+        if self.carried_by:         # in a fetching dog's mouth
+            p = self.carried_by
+            mx, my = p.mouth_local()
+            self.x, self.y = p.x + mx - self.size / 2, p.y + my - self.size / 2
+            self.vx = self.vy = 0.0
+            self.place()
             return
         a = self.app
         self.vy += self.G * dt
@@ -191,6 +203,51 @@ class Yarn:
 
     def destroy(self):
         self.win.destroy()
+
+
+class Thing:
+    """A little picture on its own window, moved by a game: a goal, a net, a bubble, a falling treat."""
+    def __init__(self, app, grids, x, y, on_click=None):
+        self.app = app
+        s = app.scale
+        self.imgs = [to_photo(g, s) for g in grids]
+        self.w, self.h = len(grids[0][0]) * s, len(grids[0]) * s
+        self.win, self.cv = make_overlay_window(app.root, self.w, self.h)
+        self.item = self.cv.create_image(0, 0, anchor="nw", image=self.imgs[0])
+        self.x, self.y = float(x), float(y)
+        self.vx = self.vy = 0.0
+        self.i = 0
+        self.geo = None
+        self.gone = False
+        if on_click:
+            self.cv.bind("<Button-1>", lambda e: on_click(self))
+        set_layer(self.win, app.on_top)
+        self.place()
+
+    @property
+    def cx(self):
+        return self.x + self.w / 2
+
+    @property
+    def cy(self):
+        return self.y + self.h / 2
+
+    def frame(self, i):
+        i %= len(self.imgs)
+        if i != self.i:
+            self.i = i
+            self.cv.itemconfig(self.item, image=self.imgs[i])
+
+    def place(self):
+        geo = (int(self.x), int(self.y))
+        if geo != self.geo:
+            self.win.geometry(f"{self.w}x{self.h}+{geo[0]}+{geo[1]}")
+            self.geo = geo
+
+    def destroy(self):
+        if not self.gone:
+            self.gone = True
+            self.win.destroy()
 
 
 # ------------------------------------------------------------------ little visitors

@@ -6,6 +6,7 @@ then given a 1 px outline that is softer on the lit side. Frames are made on dem
 Coordinates are local: (0, 0) is between her feet, x to the right (she faces right), y down.
 """
 import math
+from contextlib import contextmanager
 
 FW, FH = 48, 32          # frame size in pixels
 OX, OY = 24, 30          # where local (0, 0) sits inside the frame
@@ -124,11 +125,26 @@ HEADC = None
 BEAK = BEAKS["Orange"]
 
 
+CURRENT = {}         # the style the drawing functions use right now
+
+
+@contextmanager
+def styled(style):
+    """Draw with `style` for a moment (her friend has her own look), then go back to the style before."""
+    before = dict(CURRENT)
+    set_style(style)
+    try:
+        yield
+    finally:
+        set_style(before)
+
+
 def set_style(style):
     """Recolour Cupcake. style: {'fur', 'patches', 'eyes', 'collar', 'accessory'} (names from the tables above)."""
     global CREAM, CARAMEL, LINE_LIT, LINE_DARK, EYE, EYE_LOW, EYE_HI2, COLLAR, COLLAR_D, ACCESSORY
-    global PET, FEATH, HEADC, BEAK
+    global PET, FEATH, HEADC, BEAK, CURRENT
     st = dict(DEFAULT_STYLE, **(style or {}))
+    CURRENT = st
     CREAM = FUR.get(st["fur"], FUR["Cream"])
     p = PATCHES.get(st["patches"], PATCHES["Caramel"]) if st["patches"] in PATCHES else PATCHES["Caramel"]
     CARAMEL = p if p else CREAM[:4]

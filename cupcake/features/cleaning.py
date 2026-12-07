@@ -27,6 +27,7 @@ class CleaningMixin:
         place = "desktop" if where == "desktop" else "Downloads folder"
         if not folder.exists():
             messagebox.showerror(APP, f"Folder not found:\n{folder}"); return
+        self.stop_game(quiet=True)
         plan = build_plan(folder)
         if not plan:
             self.say("Already tidy!", 2); return

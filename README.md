@@ -36,9 +36,11 @@
   <img src="docs/media/pets.gif" alt="All eight pets walking" width="720">
 </p>
 
-## New in 1.4
+## New in 1.5
 
-- **Seven new pets.** Cupcake can now be a **Dog**, **Bunny**, **Hamster**, **Penguin**, **Slime** or **Monkey** as well as a **Cat** or **Duck**. Every pet cleans your desktop, and each has her own colours, her own lines and her own events.
+- **Bring a friend.** Right-click her and choose **Invite a friend...** to add a second pet with her own look and name. They boop hello, play tag, nap side by side, bring each other gifts and chase the same toy.
+- **Games.** A new **Games** menu with football, tennis, popping bubbles and catching treats, alone or against her friend, plus her favourite toy to throw around.
+- **Six new pets.** Cupcake can now be a **Dog**, **Bunny**, **Hamster**, **Penguin**, **Slime** or **Monkey** as well as a **Cat** or **Duck**. Every pet cleans your desktop, and each has her own colours, her own lines and her own events.
 - **Accessories for every pet.** Besides the shared bow, party hat, crown, beanie, flower and glasses, each pet has three of her own: 30 outfits in all.
 - **A new Customize window.** A bigger live preview (watch her walk, do tricks or take a nap), pet cards with names, and **Colours** and **Accessories** tabs where every accessory shows your pet wearing it.
 - **Tidier source.** The code now lives in a `cupcake/` package, one file per feature.
@@ -48,7 +50,8 @@
 - **A real little roommate.** She walks along your taskbar, naps when you step away, wakes up when you come back, grooms, stretches, gets the zoomies, chases her tail, and leaves you a little gift now and then. Rub the mouse over her and she purrs.
 - **Eight pets to choose from.** A cat, a duck, a dog who digs up bones, a bunny who does happy binkies, a hamster who rolls around in a ball, a penguin who belly-slides, a slime who splits in two, and a monkey who does cartwheels.
 - **She actually helps.** **Clean my desktop** sends her to each file's real icon. She grabs it in her mouth and drops it into the right folder: Images, Documents, Videos, Music, Archives, Code, Installers or Others. **Sort my Downloads** does the same for your Downloads folder, and **Undo** puts everything back.
-- **Playtime.** Throw her a ball of yarn, or switch on **Hunt my cursor** and she'll stalk your mouse, crouch, wiggle and pounce.
+- **Bring a friend.** **Invite a friend** adds a second pet with her own look and name. They say hello with a boop, play tag, nap side by side and bring each other gifts.
+- **Games.** Football (you're the goalie), tennis, popping bubbles and catching treats that fall from the sky, alone or against her friend. Or throw her favourite toy (the dog fetches it back to you), or switch on **Hunt my cursor** and she'll stalk your mouse, crouch, wiggle and pounce.
 - **All your screens.** She roams across screen 1 and screen 2 (or more), and you choose which screens she's allowed on.
 - **Make her yours.** Choose her pet, colours, eyes and collar, dress her in one of 30 accessories (headphones, a Santa hat, a wizard hat, a fez...), and rename her. A live preview shows her in her new look.
 - **Light and private.** She runs at full speed only while moving and almost nothing while sitting or asleep. No account, no telemetry, and the only thing she ever does online is check GitHub for updates.
@@ -104,7 +107,14 @@ Uninstalling keeps your settings and undo history in `%APPDATA%\DesktopCat`.
 - **Undo last clean:** puts the files back and removes the empty folders she made.
 - **Clipboard history:** your last 20 copied texts, one click from her menu.
 - **PC mood:** live CPU, RAM and battery in her menu. She sweats when the CPU is busy, complains about full RAM or a low battery, and cheers when you plug in.
-- **Play:** a ball of yarn you can throw, and **Hunt my cursor**.
+- **Games** (right-click her, then **Games**):
+  - **Favourite toy:** yarn for the cat, a rubber duck, a ball the dog fetches back to your mouse, a pompom, a wooden ball, a snowball, a bouncy ball or a coconut. Throw it with the mouse.
+  - **Football:** two goals appear on your taskbar. She dribbles and kicks at the right goal while you defend by throwing the ball away (score on her own goal if you can). With her friend, they play each other. First to 3.
+  - **Tennis:** a rally over a little net with her friend, first to 5 points, or practice against a brick wall for her best streak. Click the ball to smash it.
+  - **Bubbles:** soap bubbles float up and she jumps to pop them. Click one to pop it yourself.
+  - **Catch the treats:** her favourite food falls from the top of the screen and she runs to catch it.
+  - **Hunt my cursor:** she stalks your mouse, crouches, wiggles and pounces.
+- **A friend:** **Invite a friend** brings a second pet onto your desktop: any of the eight, with her own colours, accessory and name (right-click her to customize her). The two say hello with a boop, play tag, nap side by side, bring each other gifts, chase the same toy and hunt your cursor together. The friend leaves the cleaning to your main pet, hides and comes back with her, and is remembered after a restart until you choose **Send home**.
 - **Screens:** switch each screen on or off. Plugging a screen in or out is noticed within seconds.
 - **Eight pets:** pick a **Cat**, **Duck**, **Dog**, **Bunny**, **Hamster**, **Penguin**, **Slime** or **Monkey** in Customize. Each one cleans your desktop just the same, has its own colours and its own events:
   - **Duck:** waddles, quacks, flaps, pecks bread crumbs and splashes in puddles. 8 feather colours, 6 head colours (try green for a mallard), 5 beak colours and a bow tie.
@@ -164,6 +174,10 @@ Windows won't let icons move while **Auto arrange icons** is on. Right-click the
 **How do I change her into another pet?**
 
 Right-click her, choose **Customize**, pick a pet card, and click **Save**. Each pet remembers her own colours (eye colour and collar are shared), so you can switch back any time.
+
+**Can I have two pets at once?**
+
+Yes: right-click her and choose **Invite a friend...**. Right-click the friend to customize her or send her home.
 
 **How do I make her stay on one screen?**
 

@@ -11,16 +11,22 @@ from cupcake.config import KEY
 
 
 class CatArt:
-    """Cupcake's frames, drawn in code by cupcake/art/pets.py and turned into tk images on first use."""
-    def __init__(self):
+    """A pet's frames, drawn in code by cupcake/art/ and turned into tk images on first use.
+    Each pet keeps her own style, so Cupcake and her friend can look different."""
+    def __init__(self, style=None):
         self.fw, self.fh = ART.FW, ART.FH
         self.ox, self.oy = ART.OX, ART.OY
         self.mouth = ART.MOUTH
         self.walk_n = ART.WALK_N
         self.names = ART.NAMES
+        self.style = style
 
     def frame(self, name, facing, scale):
-        g = ART.render(name)
+        if self.style is None:
+            g = ART.render(name)
+        else:
+            with ART.styled(self.style):
+                g = ART.render(name)
         return to_photo(g if facing > 0 else S.flip(g), scale)
 
 

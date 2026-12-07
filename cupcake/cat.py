@@ -36,18 +36,42 @@ from cupcake.features.cleaning import CleaningMixin
 from cupcake.features.screens import ScreensMixin
 from cupcake.features import events as EV
 from cupcake.features.events import EventsMixin
+from cupcake.features.buddy import BuddyMixin
+from cupcake.features.games import GamesMixin
 
 
-class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, CleaningMixin, ScreensMixin, EventsMixin):
-    def __init__(self):
-        self.cfg = load_cfg()
-        self.style = dict(ART.DEFAULT_STYLE, **self.cfg.get("style", {}))
-        ART.set_style(self.style)
-        self.name = (self.cfg.get("name") or APP)[:20]
+class _NoFolder:
+    """Her friend never cleans, so she has no folder window: this stands in for it."""
+    visible = False
+    fx_items = ()
+    w = 0
+
+    def tick(self, k): pass
+    def hide(self): pass
+    def destroy(self): pass
+    def place(self, *a): pass
+
+
+class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, CleaningMixin, ScreensMixin, EventsMixin,
+          BuddyMixin, GamesMixin):
+    def __init__(self, host=None, style=None, name=None):
+        """Cupcake herself (host=None), or her friend: a second pet who shares her settings and screens,
+        with her own look and name, and who leaves the cleaning, tray and updates to Cupcake."""
+        self.host = host
+        self.friend = None
+        self.cfg = host.cfg if host else load_cfg()
+        if host:
+            self.style = dict(ART.DEFAULT_STYLE, **(style or {}))
+            self.name = (name or "Friend")[:20]
+        else:
+            self.style = dict(ART.DEFAULT_STYLE, **self.cfg.get("style", {}))
+            ART.set_style(self.style)
+            self.name = (self.cfg.get("name") or APP)[:20]
         self.scale = int(self.cfg.get("scale", 2))
         self.on_top = bool(self.cfg.get("on_top", False))   # default: lives on the desktop only
         self.root = None
-        self.history = History()
+        self.history = host.history if host else History()
+        self.atlas = CatArt(self.style)
         self.build_window()
         self.state = "fall"
         self.vy = 0.0
@@ -92,8 +116,9 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         self.bubble_until = 0
         self.last_frame = None
         self.root.after(int(1000 / FPS), self.loop)
-        self.root.after(1000, self.clip_tick)
-        self.root.after(3000, self.sys_tick)
+        if not host:
+            self.root.after(1000, self.clip_tick)
+            self.root.after(3000, self.sys_tick)
         self.hidden = False
         self.menu = None
         self.bfly = None
@@ -107,6 +132,18 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         self.puff_t = 0.0
         self.resume = None
         self.ico = None
+        self.tray = None
+        self.update_info = None
+        self.update_job = None
+        self.dl_job = None
+        self.buddy_next = time.monotonic() + random.uniform(12, 25)   # when the two pets may next play together
+        self.buddy = None           # what she is doing with her friend right now
+        self.game = None            # a game in progress (Cupcake runs it; her friend joins in)
+        self.gs = {}                # her part in the game (jumping, kicking, cheering...)
+        if host:                    # the friend: she falls in from the top of the screen
+            self.ico = host.ico
+            self.root.after(500, lambda: self.say(f"Hi! I'm {self.name}!", 2.2))
+            return
         try:
             self.ico = TRAY.write_ico(str(data_dir() / "cupcake.ico"))
             if IS_WIN:
@@ -117,18 +154,30 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         if self.tray and self.tray.ok:
             self.root.after(150, self.tray_tick)
         self.root.after(1200, lambda: self.say(f"Hi, I'm {self.name}!", 2.2))
-        self.update_info = None
-        self.update_job = None
-        self.dl_job = None
         self.root.after(20000, self.update_tick)
+        if self.cfg.get("friend"):  # her friend comes back too
+            self.root.after(2500, self.restore_friend)
 
     # ---------- window / images
     def build_window(self):
         s = self.scale
         if not hasattr(self, "atlas"):
-            self.atlas = CatArt()
+            self.atlas = CatArt(self.style)
         A = self.atlas
         self.W, self.H = A.fw * s, A.fh * s + TOP
+        if self.root is None and self.host is not None:      # her friend: a window of her own in the same app
+            self.root = tk.Toplevel(self.host.root)
+            self.root.overrideredirect(True)
+            try: self.root.attributes("-transparentcolor", KEY)
+            except tk.TclError: pass
+            self.root.config(bg=KEY)
+            self.cv = tk.Canvas(self.root, bg=KEY, highlightthickness=0, bd=0)
+            self.cv.pack()
+            self.cv.bind("<ButtonPress-1>", self.on_press)
+            self.cv.bind("<B1-Motion>", self.on_motion)
+            self.cv.bind("<ButtonRelease-1>", self.on_release)
+            self.cv.bind("<Button-3>", self.on_menu)
+            self.folder = None
         if self.root is None:
             if IS_WIN:
                 try: ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
@@ -163,8 +212,11 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         self.sprite = self.cv.create_image(0, self.H, anchor="sw")
         self.last_frame = None
         if self.folder: self.folder.destroy()
-        self.folder = FolderWin(self)
-        if not hasattr(self, "monitors"):
+        self.folder = _NoFolder() if self.host else FolderWin(self)
+        if self.host:
+            self.monitors = self.host.monitors
+            self.cur = self.host.cur
+        elif not hasattr(self, "monitors"):
             self.monitors = list_monitors(self.root)
             self.cur = self.enabled()[0]
         self.use_area(self.cur)
@@ -337,6 +389,10 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         return px, py
 
     def loop(self):
+        if self.host is not None:
+            if not self.root.winfo_exists():
+                return
+            self.monitors = self.host.monitors     # screens plugged in or out: she follows Cupcake's list
         if self.state != "drag":
             m = self.area_at(self.x + self.W / 2)
             if m is not self.cur:
@@ -360,11 +416,15 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         self.gifts = [g for g in self.gifts if not g.gone]
         if not self.job and self.state not in ("drag", "fall"):
             self.update_pet(dt)
-        ball = self.ball
-        if ball:
+        ball = self.toy()
+        if ball and self.host is None:             # the toy is Cupcake's: only she moves it (her friend just plays)
             ball.step(dt)
-            if time.time() - ball.last_touch > 60 and ball.resting():
+            if time.time() - ball.last_touch > 60 and ball.resting() and not ball.carried_by:
                 self.put_yarn_away(); ball = None
+        if self.friend is not None and not self.hidden:
+            self.buddy_tick(dt)
+        if self.game is not None:
+            self.game.step(dt)
 
         if self.state == "fall":
             self.vy += 1600 * dt
@@ -383,6 +443,10 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
             frame = self.run_job(dt)
             if self.job is None and self.y < self.floor - 2:
                 self.vy = 0; self.set_state("fall")
+        elif self.in_game():
+            frame = self.game_frame(dt)
+        elif self.state in ("meet", "greet", "follow", "fetch"):
+            frame = self.behave_buddy(dt)
         elif self.state in ("pounce", "hop", "binky"):
             self.pvy += 1600 * dt
             self.x += self.pvx * dt
@@ -618,7 +682,7 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         if self.state != "drag":
             self.clamp_x()
             # walked onto a screen whose taskbar is lower: drop; higher: step up
-            if not self.job and self.state not in ("fall", "pounce"):
+            if not self.job and self.state not in ("fall", "pounce") and not (self.state == "game" and self.gs.get("air")):
                 if self.y < self.floor - 3:
                     resume = self.target if self.state == "walk" else None
                     self.vy = 0; self.set_state("fall")
@@ -648,7 +712,9 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         # adaptive frame rate: smooth when moving, almost free when sitting or asleep
         moving = (self.job or ball or self.bfly or self.effects or (self.hunt and self.state != "watch") or self.folder.fx_items
                   or self.state in ("zoom", "spin", "hop", "chase", "groom", "purr", "flap", "sing", "goprop", "eat", "splash",
-                                    "binky", "dig", "snow")
+                                    "binky", "dig", "snow", "meet", "greet", "follow", "fetch", "game")
+                  or self.game is not None
+                  or (self.friend is not None and self.friend.state in ("meet", "follow", "zoom"))
                   or self.state in ("fall", "drag", "walk", "pounce", "swat", "stalk", "crouch", "play"))
         delay = 33 if moving else (250 if self.state == "sleep" else 66 if self.state == "watch" else 100)
         self.root.after(delay, self.loop)

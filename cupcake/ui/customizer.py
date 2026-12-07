@@ -33,6 +33,7 @@ class Customizer:
         self.tab = "Colours"
         self.win = w = tk.Toplevel(app.root)
         w.title(f"Customize {app.name}")
+        self.is_friend = getattr(app, "host", None) is not None
         w.configure(bg=BG)
         w.resizable(False, False)
         w.attributes("-topmost", True)
@@ -297,11 +298,8 @@ class Customizer:
     # ------------------------------------------------------------ little pictures
     def _picture(self, st, x0, y0, w, size, bg, z=2):
         """Part of her sitting frame in style st, as a size x size picture (zoomed z times)."""
-        ART.set_style(st)
-        try:
+        with ART.styled(st):
             g = ART.render("sit")
-        finally:
-            ART.set_style(self.app.style)
         rows = []
         for y in range(size):
             sy = y0 + int(y * w / size)
@@ -322,11 +320,8 @@ class Customizer:
             st["accessory"] = "None"
         key = ("icon", bg) + tuple(sorted(st.items()))
         if key not in self.icons:
-            ART.set_style(st)
-            try:
+            with ART.styled(st):
                 g = ART.render("sit")
-            finally:
-                ART.set_style(self.app.style)
             # a 32 px square around her, standing on its bottom edge (small pets are not lost in empty sky)
             w = 32
             xs = [x for row in g for x, c in enumerate(row) if c]
@@ -365,11 +360,8 @@ class Customizer:
         """Every preview frame in the current style, plus the box they all fit in (to centre her)."""
         key = tuple(sorted(self.style.items())) + (self.show,)
         if key not in self.boxes:
-            ART.set_style(self.style)
-            try:
+            with ART.styled(self.style):         # the pets on the desktop keep their looks until Save
                 frames = {n: ART.render(n) for n in set(SHOWS[self.show])}
-            finally:
-                ART.set_style(self.app.style)      # the pet on the desktop keeps her look until Save
             xs = [x for g in frames.values() for row in g for x, c in enumerate(row) if c]
             self.boxes[key] = (frames, min(xs), max(xs))
             if len(self.boxes) > 12:
