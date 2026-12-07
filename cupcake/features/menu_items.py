@@ -124,6 +124,7 @@ class MenuMixin:
         save_cfg(self.cfg)
         ART.set_style(style)
         self.cache.clear()
+        self.fx.clear()         # effects in the pet's colours (slime drops)
         self.last_frame = None
         if hasattr(self, "_face"):
             del self._face

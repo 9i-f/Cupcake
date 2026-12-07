@@ -316,3 +316,165 @@ _ICONS = {
 
 def icon(name):
     return _from_rows(_ICONS[name], dict(_ICON_PAL, W="#ffffff"))
+
+
+# ---------------------------------------------------------------- props and gifts for the other pets
+def bone():
+    """A dog bone: the dog's gift (she digs one up)."""
+    return _from_rows([
+        "KK.....KK.",
+        "KwK...KwwK",
+        ".KwKKKKwK.",
+        ".KwwwwwsK.",
+        ".KsKKKKsK.",
+        "KssK...KsK",
+        "KK.....KK.",
+    ], {"K": "#8a7a68", "w": "#fffaf0", "s": "#e2d6c4"})
+
+
+def kibble():
+    """A dog treat."""
+    return _from_rows([
+        ".KKK.",
+        "KbBbK",
+        "KbbbK",
+        ".KKK.",
+    ], {"K": "#5a3018", "b": "#a8643a", "B": "#d0905a"})
+
+
+def carrot():
+    """A carrot for the bunny (12 x 6, lying on the floor)."""
+    return _from_rows([
+        "..........gg",
+        "..KKKKKK.gg.",
+        "KKooOoooKgg.",
+        ".KKoooOooKg.",
+        "...KKKKKK.g.",
+        "............",
+    ], {"K": "#a84a12", "o": "#f08a2c", "O": "#ffb860", "g": "#4caf50"})
+
+
+def clover():
+    """A four-leaf clover: the bunny's gift."""
+    return _from_rows([
+        ".KK.KK.",
+        "KggKggK",
+        "KgGKgGK",
+        ".KKgKK.",
+        "KggKggK",
+        "KgGKgGK",
+        ".KK.KKs",
+        ".....s.",
+    ], {"K": "#2e7a3a", "g": "#5cc46a", "G": "#9ae6a2", "s": "#3a8a44"})
+
+
+def seed():
+    """A sunflower seed for the hamster (also her gift)."""
+    return _from_rows([
+        ".KK.",
+        "KwbK",
+        "KbwK",
+        "KwbK",
+        ".KK.",
+    ], {"K": "#2e2a30", "w": "#f2ecdc", "b": "#5a5460"})
+
+
+def fish():
+    """A little fish for the penguin."""
+    return _from_rows([
+        "...KKKK...",
+        "KKKbbBBK..",
+        "KbKbbbbwK.",
+        "KKKbbbbbK.",
+        "...KKKKK..",
+    ], {"K": "#2a5a8c", "b": "#6aa8e0", "B": "#b4dcff", "w": "#ffffff"})
+
+
+def pebble():
+    """A smooth pebble: the penguin's gift (penguins give pebbles to the ones they love)."""
+    return _from_rows([
+        "..KKKK..",
+        ".KwggggK",
+        "KgwggggK",
+        "KggggsgK",
+        ".KKKKKK.",
+    ], {"K": "#55525e", "g": "#a6a3b2", "w": "#e2e0ea", "s": "#83808f"})
+
+
+def gem():
+    """A shiny gem the slime found inside herself (her gift)."""
+    return _from_rows([
+        ".KKKKK.",
+        "KcwccCK",
+        "KccccCK",
+        ".KcCCK.",
+        "..KCK..",
+        "...K...",
+    ], {"K": "#2a5aa8", "c": "#8cd4ff", "w": "#ffffff", "C": "#4a96e0"})
+
+
+def snowflake():
+    return _from_rows([
+        ".w.w.",
+        "..w..",
+        "wwWww",
+        "..w..",
+        ".w.w.",
+    ], {"w": "#cfe6ff", "W": "#ffffff"})
+
+
+def dirt():
+    return _from_rows([
+        ".dd.",
+        "dDdd",
+        ".dd.",
+    ], {"d": "#8a5a32", "D": "#b07a4a"})
+
+
+def _goo():
+    from cupcake.art import pets      # load pets first: it imports the pet modules in the right order
+    return pets.MODULES["Slime"].GOO
+
+
+def minislime():
+    """A tiny copy of the slime (when she splits in two), in her colour."""
+    G = _goo()
+    return _from_rows([
+        "...KKKK...",
+        "..KwbbbK..",
+        ".KwbbbbbK.",
+        ".KbebbebK.",
+        "KbbbbbbbbK",
+        "KdddddddK.",
+        ".KKKKKKKK.",
+    ], {"K": G[0], "w": "#ffffff", "b": G[2], "e": "#2a1b1f", "d": G[1]})
+
+
+def goodrop():
+    G = _goo()
+    return _from_rows([
+        ".b.",
+        "bWb",
+        ".b.",
+    ], {"b": G[2], "W": G[4]})
+
+
+def banana():
+    """A banana: the monkey's food and her gift."""
+    return _from_rows([
+        "........KK",
+        ".......KbK",
+        "......KyyK",
+        "....KKyyK.",
+        "KKKKyyyyK.",
+        "KyYYyyyK..",
+        ".KKKKKK...",
+    ], {"K": "#a8780e", "y": "#ffd23e", "Y": "#fff0a0", "b": "#6a4a1a"})
+
+
+GIFTS = {"Cat": "flower", "Duck": "feather", "Dog": "bone", "Bunny": "clover", "Hamster": "seed",
+         "Penguin": "pebble", "Slime": "gem", "Monkey": "banana"}
+
+
+def gift(pet):
+    return globals()[GIFTS.get(pet, "flower")]()

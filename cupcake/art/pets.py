@@ -1,4 +1,5 @@
-"""Cupcake: a cream-and-caramel chibi cat (or a duck, if you pick one), drawn in plain Python (no image files, no libraries).
+"""Cupcake: a cream-and-caramel chibi cat (or a duck, dog, bunny, hamster, penguin, slime or monkey, if you pick one),
+drawn in plain Python (no image files, no libraries).
 
 Every frame is built from shaded parts (ellipses, tubes, polygons) on a small grid, lit from the top left,
 then given a 1 px outline that is softer on the lit side. Frames are made on demand and cached.
@@ -73,8 +74,23 @@ COLLARS = {     # main, shade; None = no collar
     "Gold":   ("#f0c040", "#b08818"),
     "None":   None,
 }
-ACCESSORIES = ["None", "Bow", "Party hat", "Crown", "Beanie", "Flower", "Glasses"]
-PETS = ["Cat", "Duck"]
+ACCESSORIES = ["None", "Bow", "Party hat", "Crown", "Beanie", "Flower", "Glasses"]    # every pet can wear these
+EXTRA_ACCESSORIES = {       # and each pet has three of her own
+    "Cat": ["Headphones", "Fish clip", "Sleep mask"],
+    "Duck": ["Sailor hat", "Lily pad", "Rain hat"],
+    "Dog": ["Bandana", "Cap", "Sunglasses"],
+    "Bunny": ["Flower crown", "Carrot clip", "Ear bow"],
+    "Hamster": ["Top hat", "Nightcap", "Sunflower"],
+    "Penguin": ["Earmuffs", "Top hat", "Santa hat"],
+    "Slime": ["Leaf sprout", "Wizard hat", "Halo"],
+    "Monkey": ["Fez", "Banana clip", "Headband"],
+}
+
+
+def accessories_for(pet):
+    """The accessories this pet can wear: the shared ones, then her own."""
+    return ACCESSORIES + EXTRA_ACCESSORIES.get(pet, [])
+PETS = ["Cat", "Duck", "Dog", "Bunny", "Hamster", "Penguin", "Slime", "Monkey"]
 FEATHERS = {     # duck body, shadow .. highlight
     "Sunny":   ["#c98a12", "#eeb52a", "#ffd64a", "#ffe98a", "#fff8cf"],
     "Snow":    ["#a9a6b8", "#d6d4e0", "#eeedf4", "#f9f8fc", "#ffffff"],
@@ -124,8 +140,8 @@ def set_style(style):
     EYE, EYE_LOW, EYE_HI2 = EYES.get(st["eyes"], EYES["Violet"])
     c = COLLARS.get(st["collar"], COLLARS["Pink"]) if st["collar"] in COLLARS else COLLARS["Pink"]
     COLLAR, COLLAR_D = c if c else (None, None)
-    ACCESSORY = st["accessory"] if st["accessory"] in ACCESSORIES else "None"
     PET = st["pet"] if st["pet"] in PETS else "Cat"
+    ACCESSORY = st["accessory"] if st["accessory"] in accessories_for(PET) else "None"
     FEATH = FEATHERS.get(st["feathers"], FEATHERS["Sunny"])
     HEADC = HEADS.get(st["head"]) if st["head"] in HEADS else None
     BEAK = BEAKS.get(st["beak"], BEAKS["Orange"])
@@ -135,6 +151,43 @@ def set_style(style):
         else:
             LINE_DARK = _mix(FEATH[0], "#000000", 0.6)
             LINE_LIT = _mix(FEATH[0], "#000000", 0.22)
+    elif PET in MODULES:   # the other pets keep their colours in their own module
+        LINE_LIT, LINE_DARK = MODULES[PET].set_style(st)
+
+
+def outline_for(base, very_dark=False):
+    """Outline colours (lit side, dark side) that follow a pet's darkest body colour."""
+    if very_dark:
+        return "#5a5268", "#07060a"
+    return _mix(base, "#000000", 0.22), _mix(base, "#000000", 0.6)
+
+
+def hard_hat(g, cx, cy, k=1.0):
+    """The yellow hard hat she wears while cleaning, on a head centred at (cx, cy); k scales it."""
+    def hf(nx, ny):
+        if ny > 0.15:
+            return None
+        l = -nx * 0.6 - ny * 0.8
+        return HAT[3] if l > 0.75 else HAT[2] if l > 0.2 else HAT[1]
+    g.ellipse(cx, cy - 4.4 * k, 8.0 * k, 5.4 * k, hf)
+    for i in range(int(-8.6 * k), int(9.6 * k)):
+        g.set(cx + i, cy - 3.5 * k, HAT[1] if i < 1 else HAT[0])
+    g.set(cx - 1, cy - 9.6 * k, HAT[3]); g.set(cx, cy - 9.6 * k, HAT[3])
+    g.set(cx + 4 * k, cy - 6.3 * k, "#fffbe0"); g.set(cx + 5 * k, cy - 6.3 * k, HAT[3])
+
+
+def eyes(g, ex0, ex1, y, open_=True, h=4):
+    """The big sparkly eyes every pet shares (open), or happy closed arcs. y is the eye row of the bottom sparkle."""
+    if open_:
+        for ex in (ex0, ex1):
+            for dy in range(-(h - 2), 2):
+                for dx in (0, 1):
+                    g.set(ex + dx, y + dy, EYE_LOW if dy == 1 else EYE)
+            g.set(ex, y - (h - 2), WHITE)
+            g.set(ex + 1, y, EYE_HI2)
+    else:
+        for ex in (ex0, ex1):
+            g.set(ex - 0.5, y, EYE); g.set(ex + 0.5, y - 1, EYE); g.set(ex + 1.5, y - 1, EYE); g.set(ex + 2.5, y, EYE)
 PAPER = ["#9aa3b2", "#e6eaf0", "#ffffff"]
 DOC_COLORS = {
     "Images": "#4fb0ff", "Documents": "#5b8def", "Videos": "#ff6b6b", "Music": "#c77dff",
@@ -363,6 +416,8 @@ def accessory(g, cx, cy, ex0, ex1, k=1.0):
             g.set(fx + dx, fy + dy, tint)
         g.set(fx - 1, fy - 1, _mix(tint, "#ffffff", 0.4)); g.set(fx + 1, fy + 1, tint_d)
         g.set(fx, fy, "#ffd34a")
+    elif a in EXTRA_DRAW:               # the pets' own accessories
+        EXTRA_DRAW[a](g, cx, cy, ex0, ex1, k, tint, tint_d)
     elif a == "Glasses":                # round glasses over the eyes
         for ex in (ex0, ex1):
             for dx, dy in ((-1, -2), (-1, -1), (-1, 0), (-1, 1), (2, -2), (2, -1), (2, 0), (2, 1),
@@ -370,6 +425,219 @@ def accessory(g, cx, cy, ex0, ex1, k=1.0):
                 g.set(ex + dx, cy + dy, "#2a2230")
         for x in range(int(ex0 + 2), int(ex1)):
             g.set(x, cy - 1, "#2a2230")
+
+
+# ---------------------------------------------------------------- the pets' own accessories
+# Each draws on a head centred at (cx, cy) whose top is about cy - 7k; tint is her collar colour.
+INK, GOLD, GOLD_D, WHITE2, LEAF, LEAF_D = "#2a2230", "#ffd23e", "#c99418", "#fffaf0", "#5cc46a", "#2e8a3e"
+
+
+def _arc(g, cx, cy, rx, ry, a0, a1, col, step=0.05):
+    a = a0
+    while a <= a1:
+        g.set(cx + math.cos(a) * rx, cy + math.sin(a) * ry, col)
+        a += step
+
+
+def _flower(g, x, y, petal, mid="#ffd34a"):
+    for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+        g.set(x + dx, y + dy, petal)
+    g.set(x, y, mid)
+
+
+def acc_headphones(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    _arc(g, cx, cy - 1, 8.6 * k, 7.6 * k, math.pi * 1.08, math.pi * 1.92, INK)
+    _arc(g, cx, cy - 1, 7.8 * k, 6.8 * k, math.pi * 1.12, math.pi * 1.88, "#5a5268")
+    for sx, c in ((-1, tint), (1, tint_d)):
+        g.ellipse(cx + sx * 8.3 * k, cy - 0.5, 1.8, 2.6 * k, lambda nx, ny, c=c: c if nx * sx < 0.3 else INK)
+
+
+def acc_fish_clip(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    x, y = cx + 4.5 * k, cy - 6.4 * k
+    g.ellipse(x, y, 2.4, 1.2, lambda nx, ny: "#8cc4ff" if ny < 0 else "#4f86c6")
+    g.set(x + 1.2, y - 0.3, INK)
+    for dy in (-1, 0, 1):
+        g.set(x - 2.8, y + dy, "#4f86c6")
+    g.set(x - 3.6, y - 1, "#4f86c6"); g.set(x - 3.6, y + 1, "#4f86c6")
+
+
+def acc_sleep_mask(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    y = cy - 4.4 * k
+    for x in range(int(cx - 8.2 * k), int(cx + 8.6 * k)):
+        g.set(x, y, tint); g.set(x, y + 1, tint_d)
+    for ex in (ex0, ex1):        # sleepy eyes printed on the mask
+        g.set(ex - 0.5, y + 0.4, INK); g.set(ex + 0.5, y + 1, INK); g.set(ex + 1.5, y + 1, INK); g.set(ex + 2.5, y + 0.4, INK)
+
+
+def acc_sailor_hat(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 7 * k
+    g.ellipse(cx, top + 0.6, 5.2 * k, 2.2, lambda nx, ny: WHITE2 if ny < 0.3 else "#d8d4e2")
+    for x in range(int(cx - 5 * k), int(cx + 5.6 * k)):
+        g.set(x, top + 2, "#3f5ab8")
+    g.set(cx - 5 * k - 1, top + 3, "#3f5ab8"); g.set(cx - 5 * k - 1.5, top + 4, "#3f5ab8")
+    g.set(cx, top - 1.4, "#e84a4a")
+
+
+def acc_lily_pad(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 7 * k
+    g.ellipse(cx, top + 0.8, 5.6 * k, 1.6, lambda nx, ny: None if (0 < nx < 0.5 and ny < -0.2) else LEAF if ny < 0.3 else LEAF_D)
+    _flower(g, cx - 2 * k, top - 0.8, "#ff9db8")
+
+
+def acc_rain_hat(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 7 * k
+    g.ellipse(cx, top + 2, 5.6 * k, 3.2 * k, lambda nx, ny: None if ny > 0.25 else GOLD if nx + ny < -0.2 else "#f0b820")
+    for x in range(int(cx - 8.6 * k), int(cx + 9.6 * k)):
+        g.set(x, top + 2.6, GOLD_D if x > cx else "#f0b820")
+
+
+def acc_bandana(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    y = cy + 6.2 * k
+    g.poly([(cx - 4.5 * k, y), (cx + 5.5 * k, y), (cx + 0.8 * k, y + 4.6 * k)], lambda x, yy: tint if (int(x) + int(yy)) % 3 else WHITE2)
+    for x in range(int(cx - 5 * k), int(cx + 6 * k)):
+        g.set(x, y, tint_d)
+
+
+def acc_cap(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 7 * k
+    g.ellipse(cx - 0.5, top + 3.2, 7.4 * k, 4 * k, lambda nx, ny: None if ny > 0.1 else (tint if nx + ny < 0 else tint_d))
+    for x in range(int(cx + 3 * k), int(cx + 10.5 * k)):    # visor pointing forward
+        g.set(x, top + 3.4, tint_d)
+    g.set(cx - 0.5, top - 0.8, WHITE2)
+
+
+def acc_sunglasses(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    for ex in (ex0, ex1):
+        for dx in (-1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1):
+                g.set(ex + dx, cy + dy, INK)
+        g.set(ex - 1, cy - 2, "#8a8496"); g.set(ex, cy - 1, "#6a6476")
+    for x in range(int(ex0 + 2), int(ex1)):
+        g.set(x, cy - 1.5, INK)
+
+
+def acc_flower_crown(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    cols = ("#ff9db8", "#fffaf0", "#ffd34a", tint)
+    for i, a in enumerate((1.15, 1.32, 1.5, 1.68, 1.85)):
+        x, y = cx + math.cos(a * math.pi) * 6.6 * k, cy - 0.6 + math.sin(a * math.pi) * 6.4 * k
+        g.set(x - 1.5, y + 0.6, LEAF)
+        _flower(g, x, y, cols[i % 4], "#ffd34a" if cols[i % 4] != "#ffd34a" else "#f08a2c")
+
+
+def acc_carrot_clip(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    x, y = cx + 4 * k, cy - 6.6 * k
+    for i in range(4):
+        g.set(x + i, y + i * 0.6, "#f08a2c"); g.set(x + i, y + 1 + i * 0.6, "#c2561a" if i > 1 else "#f08a2c")
+    g.set(x - 1, y - 0.5, LEAF); g.set(x - 1.5, y - 1.5, LEAF); g.set(x - 0.2, y - 1.4, LEAF_D)
+
+
+def acc_ear_bow(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    bx, by = cx - 3.2 * k, cy - 6.6 * k
+    for dx, dy in ((-2, -1), (-2, 0), (-2, 1), (-1, 0), (1, 0), (2, -1), (2, 0), (2, 1)):
+        g.set(bx + dx, by + dy, tint)
+    g.set(bx, by, tint_d); g.set(bx - 1, by + 2, tint_d); g.set(bx + 1, by + 2, tint_d)
+
+
+def acc_top_hat(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 6.4 * k
+    for x in range(int(cx - 5.5 * k), int(cx + 6.5 * k)):
+        g.set(x, top, INK)
+    for y in range(1, 6):
+        for x in range(int(cx - 3 * k), int(cx + 4 * k)):
+            g.set(x, top - y, tint if y == 1 else ("#4a4256" if x < cx - 1 else INK))
+
+
+def acc_nightcap(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 6.6 * k
+    g.poly([(cx - 6.5 * k, top + 1.5), (cx + 6.5 * k, top + 1.5), (cx + 1 * k, top - 3.5), (cx - 7 * k, top - 2),
+            (cx - 10 * k, top + 3)],
+           lambda x, y: tint if int(x - y) % 4 < 2 else WHITE2)
+    for x in range(int(cx - 6.5 * k), int(cx + 7 * k)):
+        g.set(x, top + 1.5, WHITE2)
+    g.ellipse(cx - 10 * k, top + 3.6, 1.4, 1.3, WHITE2)
+
+
+def acc_sunflower(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    x, y = cx + 4.2 * k, cy - 6.4 * k
+    g.ellipse(x, y, 2.9, 2.9, lambda nx, ny: GOLD if nx * nx + ny * ny > 0.3 else None)
+    g.ellipse(x, y, 1.3, 1.3, lambda nx, ny: "#6a3a1a" if nx + ny > 0 else "#8a5a2a")
+    g.set(x - 3.2, y + 2, LEAF)
+
+
+def acc_earmuffs(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    _arc(g, cx, cy - 1, 8.2 * k, 7.4 * k, math.pi * 1.08, math.pi * 1.92, tint_d)
+    for sx in (-1, 1):
+        g.ellipse(cx + sx * 7.8 * k, cy - 0.6, 1.9, 2.2, lambda nx, ny: WHITE2 if nx + ny < 0.3 else "#e2dcec")
+
+
+def acc_santa_hat(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 7.6 * k
+    g.poly([(cx - 6.5 * k, top + 1.5), (cx + 6.5 * k, top + 1.5), (cx + 2 * k, top - 4.8), (cx + 9.5 * k, top + 1)],
+           lambda x, y: "#e84a4a" if y < top - 0.5 or x < cx + 4 * k else "#b82c2c")
+    for x in range(int(cx - 7 * k), int(cx + 7.5 * k)):
+        g.set(x, top + 1.5, WHITE2); g.set(x, top + 2.3, "#e8e4ee" if x % 2 else WHITE2)
+    g.ellipse(cx + 9.8 * k, top + 1.6, 1.4, 1.3, WHITE2)
+
+
+def acc_leaf_sprout(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 6.8 * k
+    for i in range(3):
+        g.set(cx, top - i, LEAF_D)
+    g.ellipse(cx - 2, top - 3, 2, 1.1, lambda nx, ny: LEAF if ny < 0.2 else LEAF_D)
+    g.ellipse(cx + 2, top - 3.6, 2, 1.1, lambda nx, ny: LEAF if ny < 0.2 else LEAF_D)
+
+
+def acc_wizard_hat(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 6.6 * k
+    g.poly([(cx - 5 * k, top + 1), (cx + 5 * k, top + 1), (cx - 2 * k, top - 8 * k)],
+           lambda x, y: "#7a54c4" if x < cx - 1 else "#5a3a9a")
+    for x in range(int(cx - 7.5 * k), int(cx + 8 * k)):
+        g.set(x, top + 1, "#4a2e86")
+    g.set(cx - 1, top - 3, GOLD); g.set(cx + 1.5, top - 1, GOLD); g.set(cx - 2.5, top - 0.5, "#fff3a6")
+
+
+def acc_halo(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    _arc(g, cx, cy - 9.2 * k, 4.6 * k, 1.3, 0, math.tau, GOLD, 0.08)
+    for a in (3.6, 3.9):
+        g.set(cx + math.cos(a) * 4.6 * k, cy - 9.2 * k + math.sin(a) * 1.3, "#fff3a6")
+
+
+def acc_fez(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    top = cy - 6.6 * k
+    for y in range(0, 5):
+        w = 3.4 * k - y * 0.25
+        for x in range(int(cx + 0.5 - w), int(cx + 0.5 + w) + 1):
+            g.set(x, top - y, "#d8343a" if x < cx + 1.5 else "#a82428")
+    for i in range(3):
+        g.set(cx + 0.5 - i, top - 4 - (0 if i else 0.6), INK)
+    g.set(cx - 2.5, top - 3, GOLD); g.set(cx - 2.5, top - 2, GOLD)
+
+
+def acc_banana_clip(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    x, y = cx + 3.5 * k, cy - 6.4 * k
+    for i in range(5):
+        g.set(x + i, y + abs(i - 2) * -0.6 + 1, GOLD)
+        g.set(x + i, y + abs(i - 2) * -0.6 + 2, GOLD_D if i in (0, 4) else "#f0b820")
+    g.set(x + 4.6, y - 0.4, "#6a4a1a")
+
+
+def acc_headband(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    y = cy - 4.6 * k
+    for x in range(int(cx - 7.8 * k), int(cx + 8.2 * k)):
+        g.set(x, y, tint); g.set(x, y + 1, WHITE2 if (x - cx) % 3 else tint_d)
+    g.set(cx - 8.6 * k, y + 1.5, tint); g.set(cx - 9.4 * k, y + 2.5, tint_d); g.set(cx - 8.8 * k, y + 3, tint)
+
+
+EXTRA_DRAW = {
+    "Headphones": acc_headphones, "Fish clip": acc_fish_clip, "Sleep mask": acc_sleep_mask,
+    "Sailor hat": acc_sailor_hat, "Lily pad": acc_lily_pad, "Rain hat": acc_rain_hat,
+    "Bandana": acc_bandana, "Cap": acc_cap, "Sunglasses": acc_sunglasses,
+    "Flower crown": acc_flower_crown, "Carrot clip": acc_carrot_clip, "Ear bow": acc_ear_bow,
+    "Top hat": acc_top_hat, "Nightcap": acc_nightcap, "Sunflower": acc_sunflower,
+    "Earmuffs": acc_earmuffs, "Santa hat": acc_santa_hat,
+    "Leaf sprout": acc_leaf_sprout, "Wizard hat": acc_wizard_hat, "Halo": acc_halo,
+    "Fez": acc_fez, "Banana clip": acc_banana_clip, "Headband": acc_headband,
+}
 
 
 def paper(g, x, y, band):
@@ -744,6 +1012,10 @@ def peck(g, t, hat):        # the cat crouches instead
     crouch(g, t, hat)
 
 
+def dash(g, t, hat):        # running flat out: the cat and the duck just walk fast
+    (DUCK[walk] if PET == "Duck" else walk)(g, t * WALK_D, hat, None)
+
+
 # ---------------------------------------------------------------- frame table
 def _specs():
     sp = {}
@@ -770,6 +1042,8 @@ def _specs():
         sp[f"flap1{hs}"] = (flap, 0.5, hat, None)
         sp[f"peck0{hs}"] = (peck, 0.0, hat, None)
         sp[f"peck1{hs}"] = (peck, 0.5, hat, None)
+        sp[f"dash0{hs}"] = (dash, 0.0, hat, None)
+        sp[f"dash1{hs}"] = (dash, 0.5, hat, None)
     sp["pick"] = (pick, 0.0, True, "")
     for cat in DOC_COLORS:
         for i in range(WALK_N):
@@ -788,7 +1062,12 @@ def render(name):
     """The frame `name` as rows of '#rrggbb' or None, facing right."""
     fn, t, hat, extra = SPECS.get(name, SPECS["sit"])
     g = Grid()
-    f = DUCK.get(fn, fn) if PET == "Duck" else fn
+    if PET == "Duck":
+        f = DUCK.get(fn, fn)
+    elif PET in MODULES:
+        f = MODULES[PET].POSES.get(fn.__name__, fn)
+    else:
+        f = fn
     if fn is walk or fn is pick:
         f(g, t, hat, extra)
     elif fn is sit:
@@ -797,3 +1076,49 @@ def render(name):
         f(g, t, hat)
     g.outline()
     return g.c
+
+
+# ---------------------------------------------------------------- the other pets
+# Each lives in its own module with its colours (ROWS, DEFAULTS), its poses (POSES, by the cat's pose names),
+# set_style(style) -> (outline lit, outline dark), summary(style) -> words for the customizer, and FACE for the icon.
+from cupcake.art import dog, bunny, hamster, penguin, slime, monkey     # noqa: E402  (they use the helpers above)
+
+MODULES = {m.NAME: m for m in (dog, bunny, hamster, penguin, slime, monkey)}
+for _m in MODULES.values():
+    DEFAULT_STYLE.update(_m.DEFAULTS)
+
+# colour rows for the customizer: (style key, label, table, swatch colour)
+ROWS = {
+    "Cat": (("fur", "Fur", FUR, lambda v: v[2]),
+            ("patches", "Patches", PATCHES, lambda v: v[2] if v else None),
+            ("eyes", "Eyes", EYES, lambda v: v[1]),
+            ("collar", "Collar", COLLARS, lambda v: v[0] if v else None)),
+    "Duck": (("feathers", "Feathers", FEATHERS, lambda v: v[2]),
+             ("head", "Head", HEADS, lambda v: v[2] if v else None),
+             ("beak", "Beak", BEAKS, lambda v: v[1]),
+             ("eyes", "Eyes", EYES, lambda v: v[1]),
+             ("collar", "Bow tie", COLLARS, lambda v: v[0] if v else None)),
+}
+ROWS.update({n: m.ROWS for n, m in MODULES.items()})
+
+# where the face sits in the sitting frame (x0, y0, size), for the tray and window icon
+FACES = {"Cat": (OX + 1 - 11, 0, 23), "Duck": (OX + 2 - 9, 4, 19)}
+FACES.update({n: m.FACE for n, m in MODULES.items()})
+
+
+def summary(style):
+    """A few words about the look, for the customizer ("Golden coat · brown ears · ...")."""
+    st = dict(DEFAULT_STYLE, **style)
+    pet = st.get("pet", "Cat")
+    if pet == "Duck":
+        bits = [st["feathers"] + " feathers", "" if st["head"] == "Same" else st["head"].lower() + " head",
+                st["beak"].lower() + " beak", st["eyes"].lower() + " eyes",
+                "" if st["collar"] == "None" else st["collar"].lower() + " bow tie"]
+    elif pet in MODULES:
+        bits = MODULES[pet].summary(st)
+    else:
+        bits = [st["fur"] + " fur", "no patches" if st["patches"] == "None" else st["patches"].lower() + " patches",
+                st["eyes"].lower() + " eyes", "no collar" if st["collar"] == "None" else st["collar"].lower() + " collar"]
+    if st["accessory"] != "None":
+        bits.append(st["accessory"].lower())
+    return " · ".join(b for b in bits if b)

@@ -92,8 +92,16 @@ Uninstalling keeps your settings and undo history in `%APPDATA%\DesktopCat`.
 - **PC mood:** live CPU, RAM and battery in her menu. She sweats when the CPU is busy, complains about full RAM or a low battery, and cheers when you plug in.
 - **Play:** a ball of yarn you can throw, and **Hunt my cursor**.
 - **Screens:** switch each screen on or off. Plugging a screen in or out is noticed within seconds.
-- **Cat or duck:** pick a **Duck** instead of a cat in Customize. She waddles, quacks, preens and cleans your desktop just the same, with 8 feather colours, 6 head colours (try green for a mallard), 5 beak colours and a bow tie.
-- **Customize:** 8 fur colours, 7 patch colours (or none), 6 eye colours, 7 collars (or none), 7 accessories, and her name. It all applies to her tray icon too, and **Surprise me** picks a random look.
+- **Eight pets:** pick a **Cat**, **Duck**, **Dog**, **Bunny**, **Hamster**, **Penguin**, **Slime** or **Monkey** in Customize. Each one cleans your desktop just the same, has its own colours and its own events:
+  - **Duck:** waddles, quacks, flaps, pecks bread crumbs and splashes in puddles. 8 feather colours, 6 head colours (try green for a mallard), 5 beak colours and a bow tie.
+  - **Dog:** digs up a bone for you, barks, howls, gets the zoomies, chases its tail and crunches treats. 7 coats, 6 ear colours and a collar.
+  - **Bunny:** hops everywhere, does happy binkies, nibbles carrots, washes her face and flops over for a nap. 7 fur colours and 4 ear colours.
+  - **Hamster:** stuffs her cheeks with seeds, curls into a ball and rolls across the screen, and stands up to sniff the air. 7 fur colours, 3 tummy colours and a bow tie.
+  - **Penguin:** belly-slides, catches fish, flaps (she can't fly, but she tries), watches the snow fall and gives you her best pebble. 6 back colours, 3 tummies, 4 beaks and a scarf.
+  - **Slime:** bounces, wobbles, splits in two and slurps herself back together, and finds gems inside herself. 8 goo colours and 3 shines.
+  - **Monkey:** does cartwheels, cheers "ooh ooh aah aah", drums on her chest, scratches her head and peels bananas. 7 fur colours, 4 face colours and a collar.
+- **Accessories:** every pet can wear a bow, party hat, crown, beanie, flower or glasses, plus three of her own: headphones for the cat, a sailor hat for the duck, a bandana for the dog, a flower crown for the bunny, a top hat for the hamster, a Santa hat for the penguin, a wizard hat for the slime, a fez for the monkey, and more.
+- **Customize:** for the cat, 8 fur colours, 7 patch colours (or none), 6 eye colours and 7 collars (or none). Every pet gets 6 eye colours, 10 accessories and her name. It all applies to her tray icon too, and **Surprise me** picks a random pet and look.
 - **Look and place:** three sizes, desktop-only (app windows cover her) or **Always on top**, and **Hide Cupcake** from the tray.
 - **Updates:** checks GitHub daily, then one click downloads, verifies and installs the new version.
 - **Light:** 30 fps while moving, 10 while sitting, 4 asleep, almost nothing while hidden.
@@ -158,7 +166,8 @@ cupcake/
   version.py            the version number (set from the git tag when releasing)
   features/             one file per thing she does, each a mixin that Cat inherits:
                         cleaning, clipboard, events, menu_items, mood, play, screens, updates
-  art/                  pets.py (the cat and the duck, drawn in code), sprites.py (effects and menu icons)
+  art/                  pets.py (the cat and the duck, drawn in code), dog.py, bunny.py, hamster.py, penguin.py,
+                        slime.py, monkey.py (the other pets), sprites.py (effects, props, gifts, menu icons)
   ui/                   menu card, Customize window, tray icon, props (yarn, butterfly, gifts), drawing helpers
   system/               file sorting, monitors, window layering, desktop icons, PC stats, the updater
 installer/              Inno Setup script and wizard art

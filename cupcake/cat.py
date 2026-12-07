@@ -34,6 +34,7 @@ from cupcake.features.mood import MoodMixin
 from cupcake.features.play import PlayMixin
 from cupcake.features.cleaning import CleaningMixin
 from cupcake.features.screens import ScreensMixin
+from cupcake.features import events as EV
 from cupcake.features.events import EventsMixin
 
 
@@ -97,7 +98,10 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         self.menu = None
         self.bfly = None
         self.gifts = []
-        self.props = []             # crumbs / puddle for the duck's events
+        self.props = []             # food / a puddle for the floor events
+        self.zoom_dash = False      # zoom on the belly / curled up instead of running
+        self.zoom_end = None
+        self.flap_fx, self.flap_hop, self.flap_end = "feather", True, None
         self.pet = 0.0
         self.pet_ptr = None
         self.puff_t = 0.0
@@ -155,6 +159,7 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         self.featherimg = to_photo(S.feather(), max(2, s - 1))
         self.dropimg = to_photo(S.drop(), max(2, s - 1))
         self.noteimg = to_photo(S.note(), max(2, s - 1))
+        self.fx = {}                # other effect images, made on first use (see fximg)
         self.sprite = self.cv.create_image(0, self.H, anchor="sw")
         self.last_frame = None
         if self.folder: self.folder.destroy()
@@ -220,19 +225,18 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         if self.job:
             self.say("Busy!", 1.2); return
         if self.state == "sleep":
-            self.say("...quack?" if self.is_duck() else "...mrrp?", 1.5); self.set_state("idle", 2.5); return
+            self.say(self.talk("wake"), 1.5); self.set_state("idle", 2.5); return
         for _ in range(2):
             self.spawn(self.heart)
-        self.say(random.choice(["Quack!", "Quack quack!", "Wak!", "Honk?"] if self.is_duck()
-                               else ["Meow!", "Purrr", "Mrrp!", "Nya~"]), 1.4)
+        self.say(self.talk("hello"), 1.4)
         self.set_state("idle", 2.0)
 
     def on_menu(self, e):
         self.open_menu(e.x_root, e.y_root)
 
-    def wake(self, text="...mrrp?"):
+    def wake(self, text=None):
         self.afk_sleep = False
-        self.say(text, 1.5)
+        self.say(text or self.talk("wake"), 1.5)
         self.set_state("idle", 2.5)
 
     def quit(self):
@@ -265,10 +269,9 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
             self.pet = 0.0
             for _ in range(2): self.spawn(self.heart)
             if self.state == "sleep":
-                self.say("quack... zZ" if self.is_duck() else "purr... zZ", 1.4)
+                self.say(self.talk("pet_sleep"), 1.4)
             elif not self.hunt:
-                self.say(random.choice(["Quack~", "More!", "Hehe", "Happy quack!"] if self.is_duck()
-                                       else ["Purrr~", "More!", "Hehe", "Purr purr"]), 1.3)
+                self.say(self.talk("petted"), 1.3)
                 self.set_state("purr", 1.6)
 
     def pick_next(self):
@@ -380,11 +383,11 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
             frame = self.run_job(dt)
             if self.job is None and self.y < self.floor - 2:
                 self.vy = 0; self.set_state("fall")
-        elif self.state in ("pounce", "hop"):
+        elif self.state in ("pounce", "hop", "binky"):
             self.pvy += 1600 * dt
             self.x += self.pvx * dt
             self.y += self.pvy * dt
-            frame = "pounce"
+            frame = ("flap0" if int(self.state_t / 0.16) % 2 == 0 else "flap1") if self.state == "binky" else "pounce"
             if self.bfly and abs(self.bfly.cx - self.mouth_x()) < 40 and abs(self.bfly.y - (self.y + self.mouth_local()[1])) < 40:
                 self.bfly.scare()
             if self.y >= self.floor and self.pvy > 0:
@@ -403,8 +406,12 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
         elif self.state == "zoom":
             if self.walk_toward(self.target, dt, mult=3.4):
                 self.set_state("idle", 1.5)
-                self.say("*quack pant*" if self.is_duck() else "*pant pant*", 1.2)
-            frame = f"walk{int(self.anim_t / 0.045) % self.atlas.walk_n}"
+                self.say(self.zoom_end or self.talk("pant"), 1.2)
+                self.zoom_dash = False
+            if self.zoom_dash:
+                frame = f"dash{int(self.anim_t / 0.12) % 2}"
+            else:
+                frame = f"walk{int(self.anim_t / 0.045) % self.atlas.walk_n}"
             self.puff_t += dt
             if self.puff_t > 0.09:
                 self.puff_t = 0.0
@@ -425,16 +432,22 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
             if self.state_t > self.dur:
                 self.set_state("idle", 1.5)
         elif self.state == "flap":
-            frame = "flap0" if int(self.state_t / 0.09) % 2 == 0 else "flap1"
+            frame = "flap0" if int(self.state_t / (0.09 if self.flap_hop else 0.18)) % 2 == 0 else "flap1"
             self.puff_t += dt
-            if self.puff_t > 0.3:
+            if self.flap_fx and self.puff_t > 0.3:
                 self.puff_t = 0.0
-                self.spawn(self.featherimg, life=40, vy=0.5, world=True,
+                img = self.featherimg if self.flap_fx == "feather" else self.fximg(self.flap_fx)
+                self.spawn(img, life=40, vy=0.5, world=True,
                            at=(self.W // 2 + random.randint(-14, 14) * self.scale // 3, self.H - 18 * self.scale))
             if self.state_t > self.dur:
-                self.pvx, self.pvy = self.facing * random.uniform(40, 90), -random.uniform(300, 380)
-                self.say("Wheee!", 0.9)
-                self.set_state("hop")
+                if self.flap_hop:
+                    self.pvx, self.pvy = self.facing * random.uniform(40, 90), -random.uniform(300, 380)
+                    self.say("Wheee!", 0.9)
+                    self.set_state("hop")
+                else:
+                    if self.flap_end:
+                        self.say(self.flap_end, 1.6)
+                    self.set_state("idle", 2)
         elif self.state == "sing":
             frame = "yawn" if int(self.state_t / 0.28) % 2 == 0 else "sit"
             self.puff_t += dt
@@ -443,8 +456,30 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
                 self.spawn(self.noteimg, life=34, vy=-0.8,
                            at=(self.W // 2 + self.facing * 10 * self.scale + random.randint(-6, 6), self.H - 22 * self.scale))
             if self.state_t > self.dur:
-                self.say("Thank you, thank you!", 1.4)
+                self.say(EV.TALK[self.pet_kind()].get("sing", EV.TALK["Duck"]["sing"])[1], 1.4)
                 self.set_state("idle", 1.5)
+        elif self.state == "dig":
+            frame = "peck0" if int(self.state_t / 0.14) % 2 == 0 else "peck1"
+            self.puff_t += dt
+            if self.puff_t > 0.12:
+                self.puff_t = 0.0
+                self.spawn(self.fximg("dirt"), life=14, vy=-1.2, world=True,
+                           at=(self.W // 2 + self.facing * random.randint(4, 14) * self.scale // 3, self.H - 3 * self.scale))
+            if self.state_t > self.dur:
+                mx, _ = self.mouth_local()
+                self.gifts.append(Gift(self, self.x + mx - 3 * self.scale,
+                                       self.y + self.H - (self.atlas.fh - self.atlas.oy) * self.scale))
+                self.say(EV.TALK[self.pet_kind()].get("dig", ("", "I found something!"))[1], 1.8)
+                self.set_state("idle", 2)
+        elif self.state == "snow":
+            frame = "blink" if int(self.state_t / 0.7) % 3 == 0 else ("sit_tail" if self.state_t > 2 else "sit")
+            self.puff_t += dt
+            if self.puff_t > 0.18 and self.state_t < self.dur - 0.8:
+                self.puff_t = 0.0
+                self.spawn(self.fximg("snowflake"), life=50, vy=0.7, at=(random.randint(4, self.W - 4), TOP + 2))
+            if self.state_t > self.dur:
+                self.say(EV.TALK[self.pet_kind()].get("snow", ("", "Snow!"))[1], 1.6)
+                self.set_state("idle", 2)
         elif self.state == "goprop":
             self.props = [p for p in self.props if not p.gone]
             if not self.props or self.state_t > self.dur:
@@ -452,17 +487,18 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
                 frame = "sit"
             else:
                 p = self.props[0]
-                if self.event_kind == "crumbs":
+                if self.event_kind in ("food", "crumbs"):
                     face = 1 if p.cx >= self.x + self.W / 2 else -1
                     mx, _ = self.mouth_local(face)
                     tx = p.cx - mx
                 else:
                     tx = p.cx - self.W / 2
                 if self.walk_toward(tx, dt):
-                    if self.event_kind == "crumbs":
+                    food = self.event_kind in ("food", "crumbs")
+                    if food:
                         self.facing = 1 if p.cx >= self.x + self.W / 2 else -1
-                    self.set_state("eat" if self.event_kind == "crumbs" else "splash",
-                                   0.9 if self.event_kind == "crumbs" else 2.6)
+                    big = food and EV.TALK[self.pet_kind()]["food"][1] == 1     # one big thing takes longer
+                    self.set_state("eat" if food else "splash", (2.0 if big else 0.9) if food else 2.6)
                     if self.event_kind == "splash":
                         self.say("Splish splash!", 1.6)
                 frame = self.walk_frame()
@@ -472,12 +508,13 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
                 if self.props:
                     self.props.pop(0).destroy()
                 self.props = [p for p in self.props if not p.gone]
+                food = EV.TALK[self.pet_kind()].get("food", EV.TALK["Duck"]["food"])
                 if self.props:
-                    self.say(random.choice(["nom", "nom nom", "*peck*"]), 0.6)
+                    self.say(random.choice(food[3]), 0.6)
                     self.set_state("goprop", 15)
                 else:
                     self.spawn(self.heart)
-                    self.say("Yum! More bread?", 1.6)
+                    self.say(food[4], 1.6)
                     self.set_state("idle", 2)
         elif self.state == "splash":
             frame = ("flap0" if int(self.state_t / 0.12) % 2 == 0 else "flap1") if self.state_t < 1.6 else "blink"
@@ -488,7 +525,7 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
                     self.spawn(self.dropimg, life=12, vy=-1.4, world=True,
                                at=(self.W // 2 + side * random.randint(8, 18) * self.scale // 3, self.H - 3 * self.scale))
             if self.state_t > self.dur:
-                self.say("Ahh, so fresh!", 1.4)
+                self.say(EV.TALK[self.pet_kind()].get("splash", "Ahh, so fresh!"), 1.4)
                 self.set_state("idle", 2)
         elif self.state == "purr":
             frame = "blink"
@@ -500,7 +537,7 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
                 self._gift_dropped = True
                 mx, _ = self.mouth_local()
                 self.gifts.append(Gift(self, self.x + mx - 3 * self.scale, self.y + self.H - (self.atlas.fh - self.atlas.oy) * self.scale))
-                self.say("A feather for you!" if self.is_duck() else "For you!", 1.6)
+                self.say(self.talk("gift"), 1.6)
             if self.state_t > self.dur:
                 self.set_state("idle", 2)
         elif self.state == "chase":
@@ -610,7 +647,8 @@ class Cat(MenuMixin, UpdatesMixin, ClipboardMixin, MoodMixin, PlayMixin, Cleanin
 
         # adaptive frame rate: smooth when moving, almost free when sitting or asleep
         moving = (self.job or ball or self.bfly or self.effects or (self.hunt and self.state != "watch") or self.folder.fx_items
-                  or self.state in ("zoom", "spin", "hop", "chase", "groom", "purr", "flap", "sing", "goprop", "eat", "splash")
+                  or self.state in ("zoom", "spin", "hop", "chase", "groom", "purr", "flap", "sing", "goprop", "eat", "splash",
+                                    "binky", "dig", "snow")
                   or self.state in ("fall", "drag", "walk", "pounce", "swat", "stalk", "crouch", "play"))
         delay = 33 if moving else (250 if self.state == "sleep" else 66 if self.state == "watch" else 100)
         self.root.after(delay, self.loop)

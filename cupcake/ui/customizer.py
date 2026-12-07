@@ -1,4 +1,5 @@
-"""The "Customize Cupcake" window: pet (cat or duck), colours, an accessory and her name, with a live preview."""
+"""The "Customize" window: pick a pet (cat, duck, dog, bunny, hamster, penguin, slime or monkey), her colours,
+an accessory (shared ones plus three of each pet's own) and her name, with a big live preview."""
 import random
 import tkinter as tk
 import tkinter.font as tkfont
@@ -7,20 +8,29 @@ from cupcake.art import pets as ART
 
 BG, PANEL, CARD, TEXT, SUB, ACCENT, LINE, SEP = ("#fff7f1", "#ffe1eb", "#ffffff", "#4a2a24", "#9a7468",
                                                  "#ff6f9e", "#5a3a33", "#f0dccf")
-SHADOW = "#f6c3d3"
-PREVIEW_SEQ = (["walk0", "walk1", "walk2", "walk3", "walk4", "walk5"] * 3 + ["sit"] * 8 + ["blink"] + ["sit"] * 6
-               + ["groom0", "groom1"] * 4 + ["sit_tail"] * 4 + ["sit"] * 4)
+HOVER, ACCENT_D, SHADOW, STAGE_TOP, STAGE_BOT = "#fff0f5", "#e8558a", "#f6c3d3", "#fff3f7", "#ffe1eb"
 GW, GH = 56, 40          # preview stage in sprite pixels
 FEET = GH - 6            # the row her feet stand on
+SHOWS = {                # what the preview plays
+    "Walk": (["walk0", "walk1", "walk2", "walk3", "walk4", "walk5"] * 3 + ["sit"] * 8 + ["blink"] + ["sit"] * 6
+             + ["groom0", "groom1"] * 4 + ["sit_tail"] * 4 + ["sit"] * 4),
+    "Tricks": (["flap0", "flap1"] * 6 + ["sit"] * 4 + ["dash0", "dash1"] * 6 + ["sit"] * 4 + ["peck0", "peck1"] * 5
+               + ["swat"] * 5 + ["crouch0", "crouch1"] * 4 + ["pounce"] * 4 + ["sit"] * 4),
+    "Nap": ["yawn"] * 6 + ["stretch"] * 8 + ["sleep0"] * 9 + ["sleep1"] * 9 + ["sleep0"] * 9 + ["sleep1"] * 9,
+}
+PREVIEW_SEQ = SHOWS["Walk"]
 
 
 class Customizer:
     def __init__(self, app):
         self.app = app
         self.style = dict(ART.DEFAULT_STYLE, **app.style)
-        self.cache = {}
+        self.cache = {}         # preview frames
+        self.icons = {}         # pet and accessory pictures (kept apart: tk drops an image nobody holds)
         self.boxes = {}
         self.i = 0
+        self.show = "Walk"
+        self.tab = "Colours"
         self.win = w = tk.Toplevel(app.root)
         w.title(f"Customize {app.name}")
         w.configure(bg=BG)
@@ -35,75 +45,125 @@ class Customizer:
         self.fs = tkfont.Font(family="Segoe UI", size=9)
         self.fb = tkfont.Font(family="Segoe UI", size=10, weight="bold")
         self.fh = tkfont.Font(family="Segoe UI", size=11, weight="bold")
-        self.ft = tkfont.Font(family="Segoe UI", size=16, weight="bold")
-        self.z = 4
+        self.ft = tkfont.Font(family="Segoe UI", size=17, weight="bold")
+        self.z = 5
+        self.build_header()
         self.build_preview()
         self.build_controls()
+        self.build_footer()
         self.refresh()
         self.tick()
         self.place_window()
 
-    # ------------------------------------------------------------ layout
-    def build_preview(self):
-        left = tk.Frame(self.win, bg=PANEL, padx=18, pady=18)
-        left.grid(row=0, column=0, sticky="nsew")
-        tk.Label(left, text="PREVIEW", font=self.fs, bg=PANEL, fg=SUB).pack()
-        self.pv = tk.Canvas(left, width=GW * self.z, height=GH * self.z, bg=PANEL, highlightthickness=0)
-        self.pv.pack(pady=(6, 4))
-        self.pv_img = self.pv.create_image(0, 0, anchor="nw")
-        self.name_lbl = tk.Label(left, text=self.app.name, font=self.ft, bg=PANEL, fg=TEXT)
-        self.name_lbl.pack()
-        self.summary = tk.Label(left, text="", font=self.fs, bg=PANEL, fg=SUB, wraplength=GW * self.z, justify="center")
-        self.summary.pack(pady=(2, 0))
+    # ------------------------------------------------------------ small widgets
+    def button(self, parent, text, cmd, main=False):
+        b = tk.Label(parent, text=text, font=self.fb if main else self.f, padx=16, pady=6, cursor="hand2",
+                     bg=ACCENT if main else CARD, fg="#ffffff" if main else TEXT,
+                     highlightthickness=1, highlightbackground=ACCENT if main else SEP)
+        b.bind("<Button-1>", lambda e: cmd())
+        base = ACCENT if main else CARD
+        b.bind("<Enter>", lambda e: b.config(bg=ACCENT_D if main else HOVER))
+        b.bind("<Leave>", lambda e: b.config(bg=base))
+        return b
 
-    def section(self, parent, row, title):
-        tk.Label(parent, text=title, font=self.fh, bg=BG, fg=TEXT).grid(row=row, column=0, columnspan=3, sticky="w",
-                                                                         pady=(12 if row else 0, 6))
-        card = tk.Frame(parent, bg=CARD, padx=12, pady=8, highlightthickness=1, highlightbackground=SEP)
-        card.grid(row=row + 1, column=0, columnspan=3, sticky="we")
-        return card
+    def hover(self, widgets, is_on):
+        """Light up a card under the mouse (unless it is the chosen one)."""
+        def enter(e):
+            if not is_on():
+                for wd in widgets:
+                    wd.config(bg=HOVER)
+        def leave(e):
+            if not is_on():
+                for wd in widgets:
+                    wd.config(bg=CARD)
+        for wd in widgets:
+            wd.bind("<Enter>", enter, add="+")
+            wd.bind("<Leave>", leave, add="+")
+
+    def title(self, parent, text, row, pad=14):
+        tk.Label(parent, text=text, font=self.fh, bg=BG, fg=TEXT).grid(row=row, column=0, sticky="w", pady=(pad, 6))
+
+    # ------------------------------------------------------------ layout
+    def build_header(self):
+        top = tk.Frame(self.win, bg=ACCENT, padx=20, pady=10)
+        top.grid(row=0, column=0, columnspan=2, sticky="we")
+        tk.Label(top, text="Customize", font=self.ft, bg=ACCENT, fg="#ffffff").pack(side="left")
+        tk.Label(top, text="Pick a pet, her colours and something to wear. The preview updates as you go.",
+                 font=self.fs, bg=ACCENT, fg="#ffe8f0").pack(side="left", padx=(14, 0), pady=(6, 0))
+
+    def build_preview(self):
+        left = tk.Frame(self.win, bg=PANEL, padx=18, pady=16)
+        left.grid(row=1, column=0, rowspan=2, sticky="nsew")
+        stage = tk.Frame(left, bg=CARD, highlightthickness=1, highlightbackground=SHADOW, padx=6, pady=6)
+        stage.pack()
+        self.pv = tk.Canvas(stage, width=GW * self.z, height=GH * self.z, bg=STAGE_TOP, highlightthickness=0)
+        self.pv.pack()
+        self.pv_img = self.pv.create_image(0, 0, anchor="nw")
+        # what to watch: walking, tricks or a nap
+        bar = tk.Frame(left, bg=PANEL)
+        bar.pack(pady=(8, 0))
+        self.show_btns = {}
+        for name in SHOWS:
+            b = tk.Label(bar, text=name, font=self.fs, padx=12, pady=3, cursor="hand2", bg=CARD, fg=TEXT,
+                         highlightthickness=1, highlightbackground=SEP)
+            b.pack(side="left", padx=2)
+            b.bind("<Button-1>", lambda e, n=name: self.set_show(n))
+            self.show_btns[name] = b
+        # her name
+        tk.Label(left, text="NAME", font=self.fs, bg=PANEL, fg=SUB).pack(anchor="w", pady=(14, 2))
+        self.name_var = tk.StringVar(value=self.app.name)
+        e = tk.Entry(left, textvariable=self.name_var, font=self.fh, relief="flat", bg=CARD, fg=TEXT, justify="center",
+                     highlightthickness=1, highlightbackground=SEP, highlightcolor=ACCENT, insertbackground=TEXT)
+        e.pack(fill="x", ipady=5)
+        self.name_lbl = tk.Label(left, text="", font=self.fb, bg=PANEL, fg=TEXT)   # kept for older callers
+        self.summary = tk.Label(left, text="", font=self.fs, bg=PANEL, fg=SUB, wraplength=GW * self.z, justify="center")
+        self.summary.pack(pady=(10, 0))
 
     def build_controls(self):
-        right = tk.Frame(self.win, bg=BG, padx=20, pady=16)
-        right.grid(row=0, column=1, sticky="nsew")
+        right = tk.Frame(self.win, bg=BG, padx=20, pady=6)
+        right.grid(row=1, column=1, sticky="nsew")
         right.columnconfigure(0, weight=1)
 
-        # name
-        card = self.section(right, 0, "Name")
-        self.name_var = tk.StringVar(value=self.app.name)
-        e = tk.Entry(card, textvariable=self.name_var, font=self.f, width=30, relief="flat", bg="#fff4f7",
-                     highlightthickness=1, highlightbackground=SEP, highlightcolor=ACCENT)
-        e.grid(row=0, column=0, sticky="we", ipady=4)
-        self.name_var.trace_add("write", lambda *a: self.name_lbl.config(text=self.name_var.get().strip()[:20] or "Cupcake"))
-
-        # pet
-        card = self.section(right, 2, "Pet")
-        self.pet_btns = {}
+        # pets: cards with a picture and a name, two rows of four
+        self.title(right, "Choose your pet", 0)
+        grid = tk.Frame(right, bg=BG)
+        grid.grid(row=1, column=0, sticky="w")
+        self.pet_cards = {}
         for i, pet in enumerate(ART.PETS):
-            b = tk.Label(card, text=pet, font=self.fb, bg=CARD, fg=TEXT, width=118, pady=4, cursor="hand2",
-                         compound="left", padx=8, highlightthickness=1, highlightbackground=SEP)
-            b.grid(row=0, column=i, padx=3, pady=2, sticky="w")
-            b.bind("<Button-1>", lambda e, n=pet: self.pick("pet", n))
-            self.pet_btns[pet] = b
+            card = tk.Frame(grid, bg=CARD, highlightthickness=1, highlightbackground=SEP, cursor="hand2", padx=6, pady=4)
+            card.grid(row=i // 4, column=i % 4, padx=4, pady=4)
+            pic = tk.Label(card, bg=CARD, cursor="hand2")
+            pic.pack()
+            name = tk.Label(card, text=pet, font=self.fb, bg=CARD, fg=TEXT, width=11, cursor="hand2")
+            name.pack()
+            for wd in (card, pic, name):
+                wd.bind("<Button-1>", lambda e, n=pet: self.pick_pet(n))
+            self.hover((card, pic, name), lambda n=pet: self.style.get("pet") == n)
+            self.pet_cards[pet] = (card, pic, name)
 
-        # colours: one set of rows per pet, only the chosen pet's set is shown
-        card = self.section(right, 4, "Colours")
-        self.colour_card = card
-        self.rowsets = {}
-        sets = {
-            "Cat": (("fur", "Fur", ART.FUR, lambda v: v[2]),
-                    ("patches", "Patches", ART.PATCHES, lambda v: v[2] if v else None),
-                    ("eyes", "Eyes", ART.EYES, lambda v: v[1]),
-                    ("collar", "Collar", ART.COLLARS, lambda v: v[0] if v else None)),
-            "Duck": (("feathers", "Feathers", ART.FEATHERS, lambda v: v[2]),
-                     ("head", "Head", ART.HEADS, lambda v: v[2] if v else None),
-                     ("beak", "Beak", ART.BEAKS, lambda v: v[1]),
-                     ("eyes", "Eyes", ART.EYES, lambda v: v[1]),
-                     ("collar", "Bow tie", ART.COLLARS, lambda v: v[0] if v else None)),
-        }
-        for pet, rows in sets.items():
-            fr = tk.Frame(card, bg=CARD)
-            fr.grid(row=0, column=0, sticky="w")
+        # tabs: Colours | Accessories
+        tabs = tk.Frame(right, bg=BG)
+        tabs.grid(row=2, column=0, sticky="we", pady=(16, 0))
+        self.tab_btns = {}
+        for name in ("Colours", "Accessories"):
+            f = tk.Frame(tabs, bg=BG)
+            f.pack(side="left", padx=(0, 18))
+            lbl = tk.Label(f, text=name, font=self.fh, bg=BG, fg=TEXT, cursor="hand2")
+            lbl.pack()
+            bar = tk.Frame(f, height=3, bg=BG)
+            bar.pack(fill="x", pady=(3, 0))
+            lbl.bind("<Button-1>", lambda e, n=name: self.set_tab(n))
+            self.tab_btns[name] = (lbl, bar)
+        tk.Frame(right, bg=SEP, height=1).grid(row=3, column=0, sticky="we")
+
+        # the tab pages all share one cell, so the window never changes size
+        body = tk.Frame(right, bg=CARD, highlightthickness=1, highlightbackground=SEP)
+        body.grid(row=4, column=0, sticky="nsew", pady=(10, 0))
+        body.columnconfigure(0, weight=1)
+        self.pages = {}
+        for pet, rows in ART.ROWS.items():         # colours, one page per pet
+            fr = tk.Frame(body, bg=CARD, padx=14, pady=10)
+            fr.grid(row=0, column=0, sticky="nsew")
             items = []
             for r, (key, label, table, colour) in enumerate(rows):
                 tk.Label(fr, text=label, font=self.fb, bg=CARD, fg=TEXT, width=8, anchor="w").grid(row=r, column=0, sticky="w", pady=3)
@@ -112,35 +172,36 @@ class Customizer:
                 lbl = tk.Label(fr, text="", font=self.fs, bg=CARD, fg=SUB, width=10, anchor="w")
                 lbl.grid(row=r, column=2, sticky="w", padx=(8, 0))
                 items.append((key, cv, lbl))
-            self.rowsets[pet] = (fr, items)
+            self.pages[("Colours", pet)] = (fr, items)
+        self.acc_tiles = {}
+        self.blank = tk.PhotoImage(width=48, height=48)    # keeps the tiles their full size before their pictures
+        for pet in ART.PETS:                       # accessories, one page per pet
+            fr = tk.Frame(body, bg=CARD, padx=10, pady=8)
+            fr.grid(row=0, column=0, sticky="nsew")
+            own = set(ART.EXTRA_ACCESSORIES.get(pet, []))
+            for i, acc in enumerate(ART.accessories_for(pet)):
+                t = tk.Frame(fr, bg=CARD, highlightthickness=1, highlightbackground=SEP, cursor="hand2", padx=2, pady=2)
+                t.grid(row=i // 5, column=i % 5, padx=3, pady=3)
+                pic = tk.Label(t, bg=CARD, cursor="hand2", image=self.blank)
+                pic.pack()
+                name = tk.Label(t, text=acc, font=self.fs, bg=CARD, fg=ACCENT_D if acc in own else TEXT, width=11,
+                                cursor="hand2")
+                name.pack()
+                for wd in (t, pic, name):
+                    wd.bind("<Button-1>", lambda e, n=acc: self.pick("accessory", n))
+                self.hover((t, pic, name), lambda n=acc: self.style.get("accessory") == n)
+                self.acc_tiles[(pet, acc)] = (t, pic, name)
+            tk.Label(fr, text=f"Pink names are {pet.lower()}-only. The yellow hard hat still goes on while cleaning.",
+                     font=self.fs, bg=CARD, fg=SUB).grid(row=2, column=0, columnspan=5, sticky="w", pady=(4, 0))
+            self.pages[("Accessories", pet)] = (fr, [])
 
-        # accessory
-        card = self.section(right, 6, "Accessory")
-        self.acc_btns = {}
-        for i, name in enumerate(ART.ACCESSORIES):
-            b = tk.Label(card, text=name, font=self.f, bg=CARD, fg=TEXT, width=10, pady=4, cursor="hand2",
-                         highlightthickness=1, highlightbackground=SEP)
-            b.grid(row=i // 4, column=i % 4, padx=3, pady=3, sticky="we")
-            b.bind("<Button-1>", lambda e, n=name: self.pick("accessory", n))
-            self.acc_btns[name] = b
-        tk.Label(card, text="The yellow hard hat still goes on while cleaning.", font=self.fs, bg=CARD, fg=SUB).grid(
-            row=2, column=0, columnspan=4, sticky="w", pady=(6, 0))
-
-        # footer
-        tk.Frame(right, bg=SEP, height=1).grid(row=8, column=0, columnspan=3, sticky="we", pady=(16, 10))
-        bar = tk.Frame(right, bg=BG)
-        bar.grid(row=9, column=0, columnspan=3, sticky="we")
-        for text, cmd in (("Surprise me", self.randomize), ("Reset", self.reset)):
+    def build_footer(self):
+        bar = tk.Frame(self.win, bg=BG, padx=20, pady=14)
+        bar.grid(row=2, column=1, sticky="we")
+        for text, cmd in (("\U0001F3B2  Surprise me", self.randomize), ("Reset", self.reset)):
             self.button(bar, text, cmd).pack(side="left", padx=(0, 6))
         self.button(bar, "Save", self.save, main=True).pack(side="right")
         self.button(bar, "Cancel", self.win.destroy).pack(side="right", padx=6)
-
-    def button(self, parent, text, cmd, main=False):
-        b = tk.Label(parent, text=text, font=self.fb if main else self.f, padx=16, pady=6, cursor="hand2",
-                     bg=ACCENT if main else CARD, fg="#ffffff" if main else TEXT,
-                     highlightthickness=1, highlightbackground=ACCENT if main else SEP)
-        b.bind("<Button-1>", lambda e: cmd())
-        return b
 
     def swatches(self, parent, key, table, colour):
         s, gap = 24, 6
@@ -176,61 +237,122 @@ class Customizer:
         self.style[key] = name
         self.refresh()
 
+    def pick_pet(self, pet):
+        self.style["pet"] = pet
+        if self.style.get("accessory") not in ART.accessories_for(pet):   # another pet's own accessory
+            self.style["accessory"] = "None"
+        self.refresh()
+
+    def set_tab(self, name):
+        self.tab = name
+        self.refresh()
+
+    def set_show(self, name):
+        self.show = name
+        self.i = 0
+        self.refresh()
+
     def refresh(self):
+        if len(self.icons) > 600:
+            self.icons.clear()     # every picture on screen is set again below
         st = self.style
-        pet = st.get("pet", "Cat")
-        for p, (fr, items) in self.rowsets.items():
-            if p == pet:
-                fr.grid()
-            else:
-                fr.grid_remove()
-            for key, cv, lbl in items:
-                for name, ring in cv.items.items():
-                    cv.itemconfig(ring, outline=ACCENT if st[key] == name else "")
-                lbl.config(text=st[key])
-        for name, b in self.acc_btns.items():
-            on = st["accessory"] == name
-            b.config(bg=ACCENT if on else CARD, fg="#ffffff" if on else TEXT,
-                     highlightbackground=ACCENT if on else SEP)
-        for name, b in self.pet_btns.items():
+        pet = st.get("pet", "Cat") if st.get("pet") in ART.PETS else "Cat"
+        if st.get("accessory") not in ART.accessories_for(pet):
+            st["accessory"] = "None"
+        # the page for this tab and pet on top
+        fr, items = self.pages[(self.tab, pet)]
+        fr.tkraise()
+        for key, cv, lbl in items:
+            for name, ring in cv.items.items():
+                cv.itemconfig(ring, outline=ACCENT if st[key] == name else "")
+            lbl.config(text=st[key])
+        for name, (lbl, bar) in self.tab_btns.items():
+            on = name == self.tab
+            lbl.config(fg=ACCENT_D if on else SUB)
+            bar.config(bg=ACCENT if on else BG)
+        for name, b in self.show_btns.items():
+            on = name == self.show
+            b.config(bg=ACCENT if on else CARD, fg="#ffffff" if on else TEXT, highlightbackground=ACCENT if on else SEP)
+        for name, (card, pic, lbl) in self.pet_cards.items():
             on = pet == name
-            b.config(image=self.pet_icon(name, ACCENT if on else CARD), bg=ACCENT if on else CARD, fg="#ffffff" if on else TEXT,
-                     highlightbackground=ACCENT if on else SEP)
-        if pet == "Duck":
-            bits = [st["feathers"] + " feathers", "" if st["head"] == "Same" else st["head"].lower() + " head",
-                    st["beak"].lower() + " beak", st["eyes"].lower() + " eyes",
-                    "" if st["collar"] == "None" else st["collar"].lower() + " bow tie"]
-        else:
-            bits = [st["fur"] + " fur", "no patches" if st["patches"] == "None" else st["patches"].lower() + " patches",
-                    st["eyes"].lower() + " eyes", "no collar" if st["collar"] == "None" else st["collar"].lower() + " collar"]
-        if st["accessory"] != "None":
-            bits.append(st["accessory"].lower())
-        self.summary.config(text=" · ".join(b for b in bits if b))
+            bg = ACCENT if on else CARD
+            for wd in (card, pic, lbl):
+                wd.config(bg=bg)
+            card.config(highlightbackground=ACCENT_D if on else SEP)
+            lbl.config(fg="#ffffff" if on else TEXT, text=("✓ " if on else "") + name)
+            pic.config(image=self.pet_icon(name, bg))
+        if self.tab == "Accessories":
+            for acc in ART.accessories_for(pet):
+                t, pic, lbl = self.acc_tiles[(pet, acc)]
+                on = st["accessory"] == acc
+                bg = ACCENT if on else CARD
+                for wd in (t, pic, lbl):
+                    wd.config(bg=bg)
+                t.config(highlightbackground=ACCENT_D if on else SEP)
+                own = acc in ART.EXTRA_ACCESSORIES.get(pet, [])
+                lbl.config(fg="#ffffff" if on else (ACCENT_D if own else TEXT))
+                pic.config(image=self.acc_icon(acc, bg))
+        self.summary.config(text=pet + " · " + ART.summary(st)[0].lower() + ART.summary(st)[1:])
+
+    # ------------------------------------------------------------ little pictures
+    def _picture(self, st, x0, y0, w, size, bg, z=2):
+        """Part of her sitting frame in style st, as a size x size picture (zoomed z times)."""
+        ART.set_style(st)
+        try:
+            g = ART.render("sit")
+        finally:
+            ART.set_style(self.app.style)
+        rows = []
+        for y in range(size):
+            sy = y0 + int(y * w / size)
+            row = []
+            for x in range(size):
+                sx = x0 + int(x * w / size)
+                c = g[sy][sx] if 0 <= sy < ART.FH and 0 <= sx < ART.FW else None
+                row.append(c or bg)
+            rows.append("{" + " ".join(row) + "}")
+        img = tk.PhotoImage(width=size, height=size)
+        img.put(" ".join(rows))
+        return img.zoom(z, z)
 
     def pet_icon(self, pet, bg):
-        """A small picture of the cat or the duck in the current colours, for the Pet buttons."""
+        """A small picture of the pet in the current colours, for the pet cards."""
         st = dict(self.style, pet=pet)
+        if st.get("accessory") not in ART.accessories_for(pet):
+            st["accessory"] = "None"
         key = ("icon", bg) + tuple(sorted(st.items()))
-        if key not in self.cache:
+        if key not in self.icons:
             ART.set_style(st)
             try:
                 g = ART.render("sit")
             finally:
                 ART.set_style(self.app.style)
-            x0, y0, w = ART.OX - 16, 0, 32
-            rows = ["{" + " ".join((g[y][x] if 0 <= y < ART.FH and 0 <= x < ART.FW and g[y][x] else bg)
-                                   for x in range(x0, x0 + w)) + "}" for y in range(y0, y0 + w)]
-            img = tk.PhotoImage(width=w, height=w)
-            img.put(" ".join(rows))
-            self.cache[key] = img.zoom(2, 2)
-        return self.cache[key]
+            # a 32 px square around her, standing on its bottom edge (small pets are not lost in empty sky)
+            w = 32
+            xs = [x for row in g for x, c in enumerate(row) if c]
+            ys = [y for y in range(ART.FH) if any(g[y])]
+            x0 = (min(xs) + max(xs) + 1) // 2 - w // 2 if xs else ART.OX - w // 2
+            y0 = max(0, max(ys) + 1 - w) if ys else 0
+            self.icons[key] = self._picture(st, x0, y0, w, w, bg)
+        return self.icons[key]
+
+    def acc_icon(self, acc, bg):
+        """Her face wearing an accessory, for the accessory tiles."""
+        st = dict(self.style, accessory=acc)
+        key = ("acc", bg) + tuple(sorted(st.items()))
+        if key not in self.icons:
+            x0, y0, w = ART.FACES.get(st["pet"], ART.FACES["Cat"])
+            grow = 4                                   # room for hats above the head
+            self.icons[key] = self._picture(st, x0 - grow // 2, max(0, y0 - grow), w + grow, 24, bg)
+        return self.icons[key]
 
     def randomize(self):
-        pet = random.choice(ART.PETS)
-        self.style = {"pet": pet, "fur": random.choice(list(ART.FUR)), "patches": random.choice(list(ART.PATCHES)),
-                      "eyes": random.choice(list(ART.EYES)), "collar": random.choice(list(ART.COLLARS)),
-                      "accessory": random.choice(ART.ACCESSORIES), "feathers": random.choice(list(ART.FEATHERS)),
-                      "head": random.choice(list(ART.HEADS)), "beak": random.choice(list(ART.BEAKS))}
+        st = dict(self.style, pet=random.choice(ART.PETS))
+        st["accessory"] = random.choice(ART.accessories_for(st["pet"]))
+        for rows in ART.ROWS.values():
+            for key, _, table, _ in rows:
+                st[key] = random.choice(list(table))
+        self.style = st
         self.refresh()
 
     def reset(self):
@@ -241,13 +363,13 @@ class Customizer:
     # ------------------------------------------------------------ preview
     def grids(self):
         """Every preview frame in the current style, plus the box they all fit in (to centre her)."""
-        key = tuple(sorted(self.style.items()))
+        key = tuple(sorted(self.style.items())) + (self.show,)
         if key not in self.boxes:
             ART.set_style(self.style)
             try:
-                frames = {n: ART.render(n) for n in set(PREVIEW_SEQ)}
+                frames = {n: ART.render(n) for n in set(SHOWS[self.show])}
             finally:
-                ART.set_style(self.app.style)      # the cat on the desktop keeps her look until Save
+                ART.set_style(self.app.style)      # the pet on the desktop keeps her look until Save
             xs = [x for g in frames.values() for row in g for x, c in enumerate(row) if c]
             self.boxes[key] = (frames, min(xs), max(xs))
             if len(self.boxes) > 12:
@@ -256,6 +378,8 @@ class Customizer:
 
     def frame(self, name):
         key, (frames, x0, x1) = self.grids()
+        if name not in frames:
+            name = next(iter(frames))
         ck = (key, name)
         if ck not in self.cache:
             g = frames[name]
@@ -263,25 +387,33 @@ class Customizer:
             oy = FEET - ART.OY                       # stand her on the stage floor
             rows = []
             for y in range(GH):
+                t = y / GH
+                sky = ART._mix(STAGE_TOP, STAGE_BOT, t)
                 row = []
                 for x in range(GW):
                     sx, sy = x - ox, y - oy
                     c = g[sy][sx] if 0 <= sy < ART.FH and 0 <= sx < ART.FW else None
-                    if not c:   # a soft floor shadow under her
-                        c = SHADOW if ((x + 0.5 - GW / 2) / 15) ** 2 + ((y + 0.5 - FEET - 0.5) / 1.8) ** 2 <= 1 else PANEL
+                    if not c:   # a soft floor shadow under her, a floor line, then the sky
+                        if ((x + 0.5 - GW / 2) / 15) ** 2 + ((y + 0.5 - FEET - 0.5) / 1.8) ** 2 <= 1:
+                            c = SHADOW
+                        elif y == FEET + 3:
+                            c = "#f8d2de"
+                        else:
+                            c = sky
                     row.append(c)
                 rows.append("{" + " ".join(row) + "}")
             img = tk.PhotoImage(width=GW, height=GH)
             img.put(" ".join(rows))
             self.cache[ck] = img.zoom(self.z, self.z)
-            if len(self.cache) > 300:
+            if len(self.cache) > 400:
                 self.cache.clear()
         return self.cache[ck]
 
     def tick(self):
         if not self.win.winfo_exists():
             return
-        self.pv.itemconfig(self.pv_img, image=self.frame(PREVIEW_SEQ[self.i % len(PREVIEW_SEQ)]))
+        seq = SHOWS[self.show]
+        self.pv.itemconfig(self.pv_img, image=self.frame(seq[self.i % len(seq)]))
         self.i += 1
         self.win.after(110, self.tick)
 

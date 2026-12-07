@@ -255,12 +255,12 @@ class Butterfly:
 
 
 class Gift:
-    """A flower Cupcake leaves for you. Click it for a thank-you; it disappears after a while."""
+    """A little gift Cupcake leaves for you (a flower, a feather, a bone...). Click it for a thank-you;
+    it disappears after a while."""
     def __init__(self, app, x, floor_y):
         self.app = app
         s = app.scale
-        duck = app.is_duck()
-        grid = S.feather() if duck else S.flower()
+        grid = S.gift(app.pet_kind())
         self.w, self.h = len(grid[0]) * s, len(grid) * s
         self.win, self.cv = make_overlay_window(app.root, self.w, self.h)
         self.img = to_photo(grid, s)
@@ -285,7 +285,7 @@ class Gift:
 
 
 class Prop:
-    """Something lying on the floor for a moment: a bread crumb or a puddle (duck events)."""
+    """Something lying on the floor for a moment: food or a puddle (floor events)."""
     def __init__(self, app, grid, cx, floor_y, life_ms=15000):
         s = app.scale
         self.w, self.h = len(grid[0]) * s, len(grid) * s
