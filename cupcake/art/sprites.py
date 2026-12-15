@@ -482,8 +482,23 @@ def banana():
     ], {"K": "#a8780e", "y": "#ffd23e", "Y": "#fff0a0", "b": "#6a4a1a"})
 
 
+def leaves():
+    """A leafy twig: the gorilla's food and her gift."""
+    return _from_rows([
+        "...LL.....",
+        "..LllL.LL.",
+        "..LlllLllL",
+        "...LLlLlL.",
+        ".LL..bLL..",
+        "LllL.b....",
+        "LlllbB....",
+        ".LLb......",
+        "..b.......",
+    ], {"L": "#2e8a3e", "l": "#5cc46a", "b": "#8a5a2e", "B": "#6a4420"})
+
+
 GIFTS = {"Cat": "flower", "Duck": "feather", "Dog": "bone", "Bunny": "clover", "Hamster": "seed",
-         "Penguin": "pebble", "Slime": "gem", "Monkey": "banana"}
+         "Penguin": "pebble", "Slime": "gem", "Monkey": "banana", "Gorilla": "leaves"}
 
 
 def gift(pet):
@@ -531,6 +546,15 @@ def toy(pet, phase=0):
     if pet == "Monkey":      # a coconut
         g = _ball("#7a4a2a", "#4a2a18", "#a87050", phase, "dots")
         return g
+    if pet == "Gorilla":     # a watermelon, stripes turning as it rolls
+        g = blank(11, 11)
+        ellipse(g, 5.5, 5.5, 5.2, 5.2, "#4caa4a")
+        for y in range(11):
+            for x in range(11):
+                if g[y][x] and (x + (1 if phase else 0)) % 3 == 0:
+                    put(g, x, y, "#2a7a34")
+        put(g, 3, 2, "#9ade8a"); put(g, 4, 2, "#9ade8a")
+        return outline(g)
     if pet == "Duck":        # a rubber duck (it bobs instead of rolling)
         rows = (["...KKK.....", "..KyyyK....", ".KyyeyyKK..", ".KyyyyyooK.", "..KyyyyKK..", "KKKyyyyyKKK",
                  "KyyyyyyyyyK", "KyyyyyyyyyK", ".KyyyyyyyK.", "..KKKKKKK..", "..........."])
@@ -541,7 +565,7 @@ def toy(pet, phase=0):
 
 
 TOY_NAMES = {"Cat": "yarn", "Duck": "rubber duck", "Dog": "ball", "Bunny": "pompom", "Hamster": "wooden ball",
-             "Penguin": "snowball", "Slime": "bouncy ball", "Monkey": "coconut"}
+             "Penguin": "snowball", "Slime": "bouncy ball", "Monkey": "coconut", "Gorilla": "watermelon"}
 
 
 # ---------------------------------------------------------------- games: football, tennis, bubbles
@@ -610,4 +634,4 @@ def soap_bubble(phase=0):
 
 
 GAME_FOOD = {"Cat": "fish", "Duck": "crumb", "Dog": "kibble", "Bunny": "carrot", "Hamster": "seed",
-             "Penguin": "fish", "Slime": "gem", "Monkey": "banana"}
+             "Penguin": "fish", "Slime": "gem", "Monkey": "banana", "Gorilla": "banana"}

@@ -1,4 +1,4 @@
-"""Cupcake: a cream-and-caramel chibi cat (or a duck, dog, bunny, hamster, penguin, slime or monkey, if you pick one),
+"""Cupcake: a cream-and-caramel chibi cat (or a duck, dog, bunny, hamster, penguin, slime, monkey or gorilla, if you pick one),
 drawn in plain Python (no image files, no libraries).
 
 Every frame is built from shaded parts (ellipses, tubes, polygons) on a small grid, lit from the top left,
@@ -85,13 +85,14 @@ EXTRA_ACCESSORIES = {       # and each pet has three of her own
     "Penguin": ["Earmuffs", "Top hat", "Santa hat"],
     "Slime": ["Leaf sprout", "Wizard hat", "Halo"],
     "Monkey": ["Fez", "Banana clip", "Headband"],
+    "Gorilla": ["Safari hat", "Gold chain", "Viking helmet"],
 }
 
 
 def accessories_for(pet):
     """The accessories this pet can wear: the shared ones, then her own."""
     return ACCESSORIES + EXTRA_ACCESSORIES.get(pet, [])
-PETS = ["Cat", "Duck", "Dog", "Bunny", "Hamster", "Penguin", "Slime", "Monkey"]
+PETS = ["Cat", "Duck", "Dog", "Bunny", "Hamster", "Penguin", "Slime", "Monkey", "Gorilla"]
 FEATHERS = {     # duck body, shadow .. highlight
     "Sunny":   ["#c98a12", "#eeb52a", "#ffd64a", "#ffe98a", "#fff8cf"],
     "Snow":    ["#a9a6b8", "#d6d4e0", "#eeedf4", "#f9f8fc", "#ffffff"],
@@ -644,6 +645,45 @@ def acc_headband(g, cx, cy, ex0, ex1, k, tint, tint_d):
     g.set(cx - 8.6 * k, y + 1.5, tint); g.set(cx - 9.4 * k, y + 2.5, tint_d); g.set(cx - 8.8 * k, y + 3, tint)
 
 
+def acc_safari_hat(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    """A khaki explorer's hat with a wide brim and a coloured band."""
+    top = cy - 6.2 * k
+    g.ellipse(cx + 0.5, top - 1.6, 5.2 * k, 3.2 * k,
+              lambda nx, ny: None if ny > 0.45 else ("#e8d6a4" if nx < -0.1 and ny < 0 else "#cdb47e"))
+    for x in range(int(cx - 8.6 * k), int(cx + 9.6 * k)):
+        g.set(x, top + 0.6, "#a88e5a" if x > cx + 3 else "#bba070")
+    for x in range(int(cx - 4.4 * k), int(cx + 5.6 * k)):
+        g.set(x, top - 0.6, tint)
+    g.set(cx - 1.5, top - 3.6, "#f6ead0")
+
+
+def acc_gold_chain(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    """A big gold chain round her neck, with a round medal."""
+    y = cy + 7.2 * k
+    for i, x in enumerate(range(int(cx - 5 * k), int(cx + 6 * k))):
+        dy = abs(x - cx - 0.5) * 0.14
+        g.set(x, y - dy, GOLD if i % 2 else GOLD_D)
+    g.ellipse(cx + 0.5, y + 1.8, 1.6, 1.6, lambda nx, ny: "#fff3a6" if nx + ny < -0.4 else GOLD)
+    g.set(cx + 0.5, y + 1.8, GOLD_D)
+
+
+def acc_viking_helmet(g, cx, cy, ex0, ex1, k, tint, tint_d):
+    """A round steel helmet with two curved horns."""
+    def hf(nx, ny):
+        if ny > 0.15:
+            return None
+        if ny > -0.12:
+            return "#8a7a52"
+        return "#d8dce6" if nx < -0.2 and ny < -0.5 else "#a8aebc" if nx < 0.35 else "#7e8494"
+    g.ellipse(cx, cy - 4.6 * k, 7.4 * k, 4.8 * k, hf)
+    g.set(cx, cy - 8.6 * k, "#7e8494"); g.set(cx, cy - 7.6 * k, "#7e8494")
+    for sx in (-1, 1):            # horns curving up and out from the sides
+        ox = cx + (0.5 if sx > 0 else 0)
+        pts = [(ox + sx * 5.8 * k, cy - 5.6 * k), (ox + sx * 7.8 * k, cy - 6.4 * k),
+               (ox + sx * 9.0 * k, cy - 7.8 * k), (ox + sx * 9.2 * k, cy - 9.4 * k)]
+        g.tube(pts, lambda u: 1.3 - 0.8 * u, lambda u, v: "#fff8e6" if v < 0.45 and u < 0.7 else "#e2d0a6")
+
+
 EXTRA_DRAW = {
     "Headphones": acc_headphones, "Fish clip": acc_fish_clip, "Sleep mask": acc_sleep_mask,
     "Sailor hat": acc_sailor_hat, "Lily pad": acc_lily_pad, "Rain hat": acc_rain_hat,
@@ -653,6 +693,7 @@ EXTRA_DRAW = {
     "Earmuffs": acc_earmuffs, "Santa hat": acc_santa_hat,
     "Leaf sprout": acc_leaf_sprout, "Wizard hat": acc_wizard_hat, "Halo": acc_halo,
     "Fez": acc_fez, "Banana clip": acc_banana_clip, "Headband": acc_headband,
+    "Safari hat": acc_safari_hat, "Gold chain": acc_gold_chain, "Viking helmet": acc_viking_helmet,
 }
 
 
@@ -1097,9 +1138,9 @@ def render(name):
 # ---------------------------------------------------------------- the other pets
 # Each lives in its own module with its colours (ROWS, DEFAULTS), its poses (POSES, by the cat's pose names),
 # set_style(style) -> (outline lit, outline dark), summary(style) -> words for the customizer, and FACE for the icon.
-from cupcake.art import dog, bunny, hamster, penguin, slime, monkey     # noqa: E402  (they use the helpers above)
+from cupcake.art import dog, bunny, hamster, penguin, slime, monkey, gorilla     # noqa: E402  (they use the helpers above)
 
-MODULES = {m.NAME: m for m in (dog, bunny, hamster, penguin, slime, monkey)}
+MODULES = {m.NAME: m for m in (dog, bunny, hamster, penguin, slime, monkey, gorilla)}
 for _m in MODULES.values():
     DEFAULT_STYLE.update(_m.DEFAULTS)
 

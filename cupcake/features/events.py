@@ -1,7 +1,7 @@
 # Cupcake, a desktop cat for Windows.
 # Copyright (C) 2026 Mohammed. Made with AI (Claude by Anthropic).
 # This program is free software under the GNU General Public License v2.0 or later; see LICENSE.
-"""Random events for every pet (zoomies, butterflies, bread crumbs, digging, belly slides, cartwheels...)
+"""Random events for every pet (zoomies, butterflies, bread crumbs, digging, belly slides, cartwheels, chest beats...)
 and what each pet says."""
 
 import random
@@ -89,6 +89,20 @@ TALK = {
         food=("banana", 1, "BANANA!!", ("*peel*", "nom nom"), "Best banana ever!"),
         cartwheel=("Cartwheel!", "Ta-da!"),
     ),
+    "Gorilla": dict(
+        events=("drum", "leaves", "roar", "zoomies", "flop", "groom", "stretch", "butterfly", "think", "gift",
+                "drum", "leaves"),
+        thoughts=_COMMON + ("Who's a good gorilla? Me.", "Hoo hoo?", "Leaves?", "I'm big but I'm gentle.",
+                            "*thinking deeply*", "Nap on my back? Yes."),
+        hello=("Hoo hoo!", "*grunt*", "Hello, friend!", "*waves big hand*"), wake="...hoo?",
+        petted=("*happy grunt*", "More!", "Hehe", "Hoo~"),
+        pet_sleep="hoo... zZ", rush="GORILLA ZOOMIES!", pant="*huff huff*", groom="pick pick",
+        gift="Leaves for you!",
+        flap=("ROAAAR!", None, False, "...I'm gentle, really."),
+        sing=(("BOOM BOOM BOOM!", "*beats chest*", "Hoo hoo BOOM!"), "I'm the king!"),
+        food=("leaves", 1, "LEAVES!!", ("*munch*", "nom nom"), "So leafy!"),
+        flop="Time to lie on my back...",
+    ),
 }
 
 
@@ -146,7 +160,7 @@ class EventsMixin:
                 self.zoom_end = None
                 self.say(T["rush"], 1.0)
             self.set_state("zoom")
-        elif name in ("flap", "bark", "wobble", "sniff", "cheer"):
+        elif name in ("flap", "bark", "wobble", "sniff", "cheer", "roar"):
             fl = T.get("flap", TALK["Duck"]["flap"])
             self.flap_fx, self.flap_hop = fl[1], fl[2]
             self.flap_end = fl[3] if len(fl) > 3 else None
@@ -155,7 +169,7 @@ class EventsMixin:
         elif name in ("sing", "howl", "drum"):
             self.say(random.choice(T["sing"][0]), 2.4)
             self.set_state("sing", 2.6)
-        elif name in ("crumbs", "treats", "carrot", "seeds", "fish", "split", "banana", "splash"):
+        elif name in ("crumbs", "treats", "carrot", "seeds", "fish", "split", "banana", "leaves", "splash"):
             self.start_floor_event("splash" if name == "splash" else "food", l, r)
         elif name == "tailchase":
             self.set_state("spin", 2.2)
@@ -197,8 +211,8 @@ class EventsMixin:
         """What this pet does instead of another pet's event (the duck's song for a bunny, say)."""
         own = T["events"]
         alike = {"run": ("zoomies", "waddle", "slide", "slurp", "roll", "cartwheel"),
-                 "food": ("crumbs", "treats", "carrot", "seeds", "fish", "split", "banana"),
-                 "show": ("flap", "bark", "wobble", "sniff", "binky", "bounce", "cheer"),
+                 "food": ("crumbs", "treats", "carrot", "seeds", "fish", "split", "banana", "leaves"),
+                 "show": ("flap", "bark", "wobble", "sniff", "binky", "bounce", "cheer", "roar"),
                  "song": ("sing", "howl", "drum")}
         for group in alike.values():
             if name in group or (name == "tailchase" and group is alike["run"]):

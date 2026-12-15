@@ -1,4 +1,4 @@
-"""The "Customize" window: pick a pet (cat, duck, dog, bunny, hamster, penguin, slime or monkey), her colours,
+"""The "Customize" window: pick a pet (cat, duck, dog, bunny, hamster, penguin, slime, monkey or gorilla), her colours,
 an accessory (shared ones plus three of each pet's own) and her name, with a big live preview."""
 import random
 import tkinter as tk
@@ -125,17 +125,17 @@ class Customizer:
         right.grid(row=1, column=1, sticky="nsew")
         right.columnconfigure(0, weight=1)
 
-        # pets: cards with a picture and a name, two rows of four
+        # pets: cards with a picture and a name, two rows (five, then four)
         self.title(right, "Choose your pet", 0)
         grid = tk.Frame(right, bg=BG)
         grid.grid(row=1, column=0, sticky="w")
         self.pet_cards = {}
         for i, pet in enumerate(ART.PETS):
-            card = tk.Frame(grid, bg=CARD, highlightthickness=1, highlightbackground=SEP, cursor="hand2", padx=6, pady=4)
-            card.grid(row=i // 4, column=i % 4, padx=4, pady=4)
+            card = tk.Frame(grid, bg=CARD, highlightthickness=1, highlightbackground=SEP, cursor="hand2", padx=4, pady=4)
+            card.grid(row=i // 5, column=i % 5, padx=3, pady=4)
             pic = tk.Label(card, bg=CARD, cursor="hand2")
             pic.pack()
-            name = tk.Label(card, text=pet, font=self.fb, bg=CARD, fg=TEXT, width=11, cursor="hand2")
+            name = tk.Label(card, text=pet, font=self.fb, bg=CARD, fg=TEXT, width=9, cursor="hand2")
             name.pack()
             for wd in (card, pic, name):
                 wd.bind("<Button-1>", lambda e, n=pet: self.pick_pet(n))
@@ -254,7 +254,9 @@ class Customizer:
         self.refresh()
 
     def refresh(self):
-        if len(self.icons) > 600:
+        if len(self.icons) > 600:      # let go of the old pictures first: tk errors on a label whose image is gone
+            for _, pic, _ in list(self.pet_cards.values()) + list(self.acc_tiles.values()):
+                pic.config(image="")
             self.icons.clear()     # every picture on screen is set again below
         st = self.style
         pet = st.get("pet", "Cat") if st.get("pet") in ART.PETS else "Cat"
